@@ -6,9 +6,11 @@ import { filterMatcher } from '../core/filter/filter-fn/matcher.js';
 import { generateDefaultValues } from '../core/filter/generate-default-values.js';
 import { literalItemsMatcher } from '../core/filter/literal/matcher.js';
 import {
+  parseRelativeCount,
   type RelativeDate,
   relativeDateLabel,
   relativeDateRange,
+  RelativeDateSchema,
 } from '../core/filter/relative-date.js';
 import type { FilterGroup } from '../core/filter/types.js';
 import { t } from '../core/logical/type-presets.js';
@@ -85,6 +87,65 @@ describe('relativeDateRange', () => {
   });
 });
 
+describe('past and next N with a unit', () => {
+  it.each([
+    ['week', 'past', 2, local(2026, 10, 18), local(2026, 11, 2, true)],
+    ['month', 'past', 3, local(2026, 8, 2), local(2026, 11, 2, true)],
+    ['year', 'past', 10, local(2016, 11, 2), local(2026, 11, 2, true)],
+    ['month', 'next', 1, local(2026, 11, 2), local(2027, 0, 2, true)],
+    ['day', 'past', 7, local(2026, 10, 25), local(2026, 11, 2, true)],
+  ] as const)('%s %s %i', (unit, direction, count, start, end) => {
+    expect(
+      relativeDateRange({ kind: 'days', direction, count, unit }, NOW)
+    ).toEqual([start, end]);
+  });
+
+  it('keeps stored values without a unit valid, counting days', () => {
+    const old = { kind: 'days', direction: 'past', count: 3653 } as const;
+    expect(RelativeDateSchema.safeParse(old).success).toBe(true);
+    expect(relativeDateRange(old, NOW)).toEqual(
+      relativeDateRange({ ...old, unit: 'day' }, NOW)
+    );
+    expect(relativeDateLabel(old)).toBe('Past 3653 days');
+    expect(
+      RelativeDateSchema.safeParse({ ...old, unit: 'decade' }).success
+    ).toBe(false);
+  });
+
+  it('labels the unit', () => {
+    expect(
+      relativeDateLabel({
+        kind: 'days',
+        direction: 'past',
+        count: 10,
+        unit: 'year',
+      })
+    ).toBe('Past 10 years');
+    expect(
+      relativeDateLabel({
+        kind: 'days',
+        direction: 'next',
+        count: 1,
+        unit: 'week',
+      })
+    ).toBe('Next 1 week');
+  });
+
+  it.each([
+    ['10', { kind: 'days', direction: 'past', count: 10 }],
+    ['10 days', { kind: 'days', direction: 'past', count: 10 }],
+    ['2 weeks', { kind: 'days', direction: 'past', count: 2, unit: 'week' }],
+    ['1 month', { kind: 'days', direction: 'past', count: 1, unit: 'month' }],
+    ['10 Years', { kind: 'days', direction: 'past', count: 10, unit: 'year' }],
+    ['10y', { kind: 'days', direction: 'past', count: 10, unit: 'year' }],
+    ['ten', undefined],
+    ['3 decades', undefined],
+    ['-2', undefined],
+  ])('reads %j', (text, expected) => {
+    expect(parseRelativeCount(text, 'past')).toEqual(expected);
+  });
+});
+
 describe('relative date filters', () => {
   const rows = {
     yesterday: local(2026, 11, 1, true),
@@ -117,6 +178,18 @@ describe('relative date filters', () => {
         })
       )
     ).toEqual(['yesterday', 'today']);
+  });
+
+  it('past N years keeps rows from that many years back', () => {
+    vi.useFakeTimers({ now: NOW });
+    const filter = where('x-date-is-relative', {
+      kind: 'days',
+      direction: 'past',
+      count: 10,
+      unit: 'year',
+    });
+    expect(evalFilter(filter, { due: local(2016, 11, 2) })).toBe(true);
+    expect(evalFilter(filter, { due: local(2016, 11, 1) })).toBe(false);
   });
 
   it('is evaluated against the time the filter runs', () => {

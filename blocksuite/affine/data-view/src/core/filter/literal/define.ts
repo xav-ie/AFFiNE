@@ -6,6 +6,8 @@ import { html } from 'lit';
 import { t } from '../../logical/type-presets.js';
 import {
   isSameRelativeDate,
+  parseRelativeCount,
+  relativeCountText,
   relativeDateLabel,
   relativeDatePresets,
 } from '../relative-date.js';
@@ -37,13 +39,16 @@ export const allLiteralConfig: LiteralItemsConfig[] = [
         menu.input({
           initialValue:
             value.value?.kind === 'days' && value.value.direction === direction
-              ? String(value.value.count)
+              ? relativeCountText(value.value)
               : '',
-          placeholder: direction === 'past' ? 'Past N days' : 'Next N days',
+          placeholder:
+            direction === 'past'
+              ? 'Past N days, weeks, months or years'
+              : 'Next N days, weeks, months or years',
           onChange: text => {
-            const count = Number.parseInt(text, 10);
-            if (Number.isInteger(count) && count >= 0) {
-              onChange({ kind: 'days', direction, count });
+            const parsed = parseRelativeCount(text, direction);
+            if (parsed) {
+              onChange(parsed);
             }
           },
         });

@@ -795,14 +795,22 @@ Three new filter functions take one argument of a new data type,
 ```ts
 type RelativeDate =
   | { kind: 'period'; unit: 'day' | 'week' | 'month' | 'year'; offset: number }
-  | { kind: 'days'; direction: 'past' | 'next'; count: number };
+  | {
+      kind: 'days';
+      direction: 'past' | 'next';
+      count: number;
+      unit?: 'day' | 'week' | 'month' | 'year';
+    };
 ```
 
 - `period`: the calendar day, week, month or year containing today, shifted
   by `offset` units: day `-1, 0, 1` is yesterday, today, tomorrow; week, month
   and year `-1, 0, 1` are last, this and next. Weeks start on Sunday, as
   `date-fns` does by default.
-- `days`: today and the `count` days before it (`past`) or after it (`next`).
+- `days`: today and the `count` units before it (`past`) or after it
+  (`next`), shifted with the matching `date-fns` `add*`. `unit` defaults to
+  `day` and is left out for days, so values stored before it existed keep
+  their meaning. The editor reads "10", "3 weeks", "6 months" or "10 years".
 
 Each value resolves to a range `[start, end]` of local time when the filter
 runs:
@@ -838,7 +846,7 @@ All in `blocksuite/affine/data-view/src/core`, generic, no new dependency:
   labels.
 - `filter/filter-fn/date.ts`: the three functions.
 - `filter/literal/define.ts`: the argument editor (preset periods, and past or
-  next N days).
+  next N days, weeks, months or years).
 
 The range is computed from `Date.now()` each time the filter is evaluated,
 which happens whenever the view's rows or filter change or the view is
