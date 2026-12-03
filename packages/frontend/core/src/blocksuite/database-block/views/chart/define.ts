@@ -30,6 +30,7 @@ import {
   referenceText,
   rowTitleDeltas,
 } from '../../properties/relation/titles';
+import { solidColor } from './colors';
 import {
   type Bucket,
   type ChartData,
@@ -347,7 +348,7 @@ export class ChartSingleView extends SingleViewBase<ChartViewData> {
             ? 'No value'
             : info.config.groupName(info.type, value) || String(value ?? ''),
         value,
-        color: options?.find(option => option.id === value)?.color,
+        color: solidColor(options?.find(option => option.id === value)?.color),
       }));
   }
 

@@ -79,10 +79,32 @@ type XEntry = {
   cells: Map<string, Cell>;
 };
 
+/**
+ * Functions that count or add: an empty bucket is 0 and the Y axis has
+ * whole numbers when they count. Average, median, min and max of nothing
+ * have no value, so their empty buckets are gaps.
+ */
+const ZERO_WHEN_EMPTY = new Set<GroupedFn>([
+  'count',
+  'sum',
+  'count_values',
+  'count_unique',
+]);
+
+const COUNTING = new Set<YConfig['fn']>([
+  'count',
+  'count_values',
+  'count_unique',
+]);
+
+/** Whether the value axis may show fractions: not for counts. */
+export const allowDecimals = (fn: YConfig['fn']) => !COUNTING.has(fn);
+
 const result = (fn: GroupedFn, values: number[]): number | null =>
   fn === 'count'
     ? values.length
-    : (aggregate(fn, values).value as number | null);
+    : ((aggregate(fn, values).value as number | null) ??
+      (ZERO_WHEN_EMPTY.has(fn) ? 0 : null));
 
 const total = (fn: GroupedFn, entry: XEntry) => {
   let sum = 0;
@@ -237,8 +259,7 @@ export function computeChart(
     };
     for (const s of series) {
       const cell = entry.cells.get(s.key);
-      let value = cell ? result(options.fn, cell.values) : null;
-      if (options.fn === 'count' && value == null) value = 0;
+      let value = result(options.fn, cell?.values ?? []);
       if (options.cumulative) {
         const sum = (running.get(s.key) ?? 0) + (value ?? 0);
         running.set(s.key, sum);

@@ -33,7 +33,13 @@ import {
 
 import { useSignalValue } from '../../../../modules/doc-info/utils';
 import { colorAt } from './colors';
-import { type ChartData, MAX_BUCKETS, MAX_ROWS, SINGLE_SERIES } from './data';
+import {
+  allowDecimals as decimalsFor,
+  type ChartData,
+  MAX_BUCKETS,
+  MAX_ROWS,
+  SINGLE_SERIES,
+} from './data';
 import {
   type ChartSettings,
   type ChartSingleView,
@@ -105,15 +111,16 @@ function chartElement({
   }
 
   const horizontal = settings.type === 'bar-horizontal';
+  const allowDecimals = decimalsFor(settings.y.fn);
   const xAxis = horizontal ? (
-    <XAxis type="number" {...axis} />
+    <XAxis type="number" allowDecimals={allowDecimals} {...axis} />
   ) : (
     <XAxis dataKey="label" {...axis} />
   );
   const yAxis = horizontal ? (
     <YAxis type="category" dataKey="label" width={120} {...axis} />
   ) : (
-    <YAxis {...axis} />
+    <YAxis allowDecimals={allowDecimals} {...axis} />
   );
   const grid = (
     <CartesianGrid strokeDasharray="3 3" stroke={cssVar('borderColor')} />

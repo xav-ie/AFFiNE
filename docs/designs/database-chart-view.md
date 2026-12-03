@@ -109,6 +109,12 @@ skipped, or drawn as gaps with "Hide empty" off). Grouped X: `{ fn: 'count' }` o
 those whose `jsonValue` type unifies with `t.number` (`property.dataType$`), so
 number columns, number rollups and number formulas qualify automatically.
 
+An X bucket with no rows for a series (a month added by gap fill, or a
+series missing from a bucket) is 0 for `count`, `sum`, `count_values` and
+`count_unique`, which count or add, and a gap for `average`, `median`,
+`min` and `max`, which have no value without rows. The value axis shows
+whole numbers only for the counting functions.
+
 Aggregation reuses `aggregate(fn, values)` from
 `database-block/properties/rollup/aggregate.ts`, which returns typed values.
 The `core/statistics` functions are not reusable here: their `impl` returns
@@ -217,10 +223,14 @@ Limits:
 - Axis lines, grid and ticks: `cssVar('borderColor')` and
   `cssVarV2('text/secondary')`, as `analytics.tsx` does. These are CSS variables,
   so a light or dark theme switch restyles the SVG with no React re-render.
-- Series and slice colours: the option colour for select, multi-select and
-  relation buckets (option `color` values are `cssVarV2('chip/label/*')`
-  variables from `core/component/tags/colors.ts`, theme aware); otherwise a fixed
-  cycle over the same chip label variables.
+- Series and slice colours: the option's hue for select, multi-select and
+  relation buckets, otherwise a fixed cycle. Option `color` values are
+  `cssVarV2('chip/label/*')` tag backgrounds (or older `--affine-tag-*`
+  variables), pale in the light theme and dark in the dark theme, so they are
+  mapped to the `cssVarV2('calendar/*')` colour of the same hue (white to
+  grey), which reads as a line, fill and legend text in both themes. The
+  fixed cycle uses the same calendar colours. Bars, slices, lines, legend and
+  tooltip swatches all take the mapped colour.
 - Tooltip and legend: AFFiNE `@affine/component` tokens for background, border
   and text.
 - Fills use the variables directly (`fill="var(--...)"`), which browsers resolve

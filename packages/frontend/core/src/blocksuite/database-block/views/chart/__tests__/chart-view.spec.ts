@@ -4,9 +4,11 @@ import 'fake-indexeddb/auto';
 import {
   DatabaseBlockDataSource,
   type PropertyMetaConfig,
+  selectOptionColors,
 } from '@blocksuite/affine/blocks/database';
 import { Text } from '@blocksuite/affine/store';
 import { effect } from '@preact/signals-core';
+import { cssVarV2 } from '@toeverything/theme/v2';
 import {
   afterEach,
   beforeAll,
@@ -31,6 +33,7 @@ import {
 } from '../../../properties/relation/view';
 import { setRollupData } from '../../../properties/rollup/settings-menu';
 import { rollupPropertyConfig } from '../../../properties/rollup/view';
+import { solidColor } from '../colors';
 import type { ChartSettings, ChartSingleView } from '../define';
 import { chartViewMeta } from '../view';
 
@@ -355,13 +358,13 @@ describe('chart view', () => {
     );
   });
 
-  test('series and select colours shape the data', () => {
+  test('series and select colours shape the data, in solid colours', () => {
     const { db, when } = datedDatabase();
     const kind = db.ds.propertyAdd('end', { type: 'select', name: 'Kind' })!;
     db.ds.propertyDataSet(kind, {
       options: [
-        { id: 'talk', value: 'Talk', color: 'var(--talk)' },
-        { id: 'social', value: 'Social', color: 'var(--social)' },
+        { id: 'talk', value: 'Talk', color: cssVarV2('chip/label/purple') },
+        { id: 'social', value: 'Social', color: 'var(--affine-tag-red)' },
       ],
     });
     ['talk', 'social', 'talk', 'talk'].forEach((value, i) =>
@@ -369,17 +372,36 @@ describe('chart view', () => {
     );
     const view = chartOf(db, {
       x: group(when, 'date-year'),
-      series: { type: 'groupBy', columnId: kind, name: 'select' },
+      series: group(kind, 'select').groupBy,
     });
     const data = view.chartData$.value!;
     expect(data.series).toEqual([
-      { key: 'talk', label: 'Talk', color: 'var(--talk)' },
-      { key: 'social', label: 'Social', color: 'var(--social)' },
+      { key: 'talk', label: 'Talk', color: cssVarV2('calendar/purple') },
+      { key: 'social', label: 'Social', color: cssVarV2('calendar/red') },
     ]);
     expect(data.points.map(p => [p.label, p.talk, p.social])).toEqual([
       ['2026', 2, 1],
       ['2027', 1, 0],
     ]);
+
+    const byKind = chartOf(db, { x: group(kind, 'select') });
+    const colors = byKind.chartData$.value!.points.map(p => p.color);
+    expect(colors).toEqual([
+      cssVarV2('calendar/purple'),
+      cssVarV2('calendar/red'),
+    ]);
+    for (const color of [...colors, ...data.series.map(s => s.color)]) {
+      expect(color).not.toMatch(/chip-label|affine-tag/);
+    }
+  });
+
+  test('every option colour maps to a solid colour of the same hue', () => {
+    for (const { color, oldColor, name } of selectOptionColors) {
+      const hue = name === 'White' ? 'grey' : name.toLowerCase();
+      expect(solidColor(color)).toBe(cssVarV2(`calendar/${hue}` as never));
+      expect(solidColor(oldColor)).toBe(solidColor(color));
+    }
+    expect(solidColor('#123456')).toBe('#123456');
   });
 
   test('a cell edit, a new row and a change in a related doc each give one new data array', () => {

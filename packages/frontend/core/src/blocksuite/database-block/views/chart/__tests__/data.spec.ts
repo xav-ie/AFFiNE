@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 
 import {
+  allowDecimals,
   type Bucket,
   type ChartOptions,
   type ChartRow,
@@ -135,6 +136,53 @@ describe('computeChart', () => {
       ['m2', 0],
       ['m3', 1],
     ]);
+  });
+
+  test.each([
+    ['count', 0],
+    ['sum', 0],
+    ['count_values', 0],
+    ['count_unique', 0],
+    ['average', null],
+    ['median', null],
+    ['min', null],
+    ['max', null],
+  ] as const)('a filled empty bucket is %s → %s', (fn, empty) => {
+    const rows = [
+      { xs: [b('m1', 1)], series: [], y: 4 },
+      { xs: [b('m3', 3)], series: [], y: 6 },
+    ];
+    const data = computeChart(
+      rows,
+      options({
+        fn,
+        fill: (from, to) => {
+          const out: Bucket[] = [];
+          for (let i = Number(from.value); i <= Number(to.value); i++) {
+            out.push(b(`m${i}`, i));
+          }
+          return out;
+        },
+      })
+    );
+    expect(values(data).m2).toBe(empty);
+  });
+
+  test('a series missing from a bucket is 0 for sum and a gap for average', () => {
+    const rows = [row(['a'], 2, ['x']), row(['b'], 3, ['y'])];
+    expect(computeChart(rows, options({ fn: 'sum' })).points[0]?.y).toBe(0);
+    expect(
+      computeChart(rows, options({ fn: 'average' })).points[0]?.y
+    ).toBeNull();
+  });
+
+  test('count axes have whole number ticks', () => {
+    expect(allowDecimals('count')).toBe(false);
+    expect(allowDecimals('count_values')).toBe(false);
+    expect(allowDecimals('count_unique')).toBe(false);
+    expect(allowDecimals('sum')).toBe(true);
+    expect(allowDecimals('average')).toBe(true);
+    expect(allowDecimals('value')).toBe(true);
   });
 
   test('cumulative makes running totals per series', () => {
