@@ -36,6 +36,13 @@ declare interface BUILD_CONFIG_TYPE {
   linkPreviewUrl: string;
 
   SENTRY_DSN: string;
+
+  /**
+   * Whether the web app offers the desktop and mobile apps: open in app
+   * prompts, the /open-app page and download links. Off when the build env
+   * sets AFFINE_OPEN_IN_APP=false.
+   */
+  openInApp: boolean;
 }
 
 declare var BUILD_CONFIG: BUILD_CONFIG_TYPE;

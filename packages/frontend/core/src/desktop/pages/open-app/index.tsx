@@ -13,7 +13,12 @@ import {
 } from '@affine/core/utils/channel';
 import { useService } from '@toeverything/infra';
 import { useCallback, useEffect, useRef } from 'react';
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import {
+  Navigate,
+  useNavigate,
+  useParams,
+  useSearchParams,
+} from 'react-router-dom';
 
 import { AppContainer } from '../../components/app-container';
 
@@ -94,6 +99,10 @@ export const Component = () => {
   const params = useParams<{ action: string }>();
   const action = params.action || '';
 
+  // A build that offers no app has nothing to open here.
+  if (!BUILD_CONFIG.openInApp) {
+    return <Navigate to="/" replace />;
+  }
   if (action === 'url') {
     return <OpenUrl />;
   } else if (action === 'signin-redirect') {

@@ -66,6 +66,9 @@
         ];
 
         env = {
+          # The desktop and mobile apps run the stock bundle, which cannot
+          # render this branch's columns and views; never offer them.
+          AFFINE_OPEN_IN_APP = "false";
           BUILD_TYPE = "stable";
           CI = "1";
           GITHUB_SHA = rev;

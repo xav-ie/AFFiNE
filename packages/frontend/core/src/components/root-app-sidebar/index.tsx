@@ -255,7 +255,11 @@ export const RootAppSidebar = memo((): ReactElement => {
       </SidebarScrollableContainer>
       <SidebarContainer className={bottomContainer}>
         <SidebarAudioPlayer />
-        {BUILD_CONFIG.isElectron ? <UpdaterButton /> : <AppDownloadButton />}
+        {BUILD_CONFIG.isElectron ? (
+          <UpdaterButton />
+        ) : BUILD_CONFIG.openInApp ? (
+          <AppDownloadButton />
+        ) : null}
       </SidebarContainer>
     </AppSidebar>
   );

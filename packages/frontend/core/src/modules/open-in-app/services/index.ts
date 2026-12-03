@@ -16,6 +16,12 @@ export enum OpenLinkMode {
 
 @OnEvent(WorkbenchLocationChanged, e => e.onNavigation)
 export class OpenInAppService extends Service {
+  /**
+   * Whether this build offers the desktop and mobile apps at all. When it
+   * does not, nothing opens or suggests them and links open in the web.
+   */
+  readonly available = BUILD_CONFIG.openInApp;
+
   private initialized = false;
 
   private initialUrl: string | undefined;
@@ -48,6 +54,10 @@ export class OpenInAppService extends Service {
 
     this.initialized = true;
     this.initialUrl = window.location.href;
+    if (!this.available) {
+      this.showOpenInAppPage$.next(false);
+      return;
+    }
 
     const maybeDocLink = resolveLinkToDoc(this.initialUrl);
     let shouldOpenInApp = false;
@@ -70,6 +80,7 @@ export class OpenInAppService extends Service {
   }
 
   showOpenInAppPage() {
+    if (!this.available) return;
     this.showOpenInAppPage$.next(true);
   }
 
@@ -78,6 +89,7 @@ export class OpenInAppService extends Service {
   }
 
   getOpenLinkMode() {
+    if (!this.available) return OpenLinkMode.OPEN_IN_WEB;
     return (
       this.globalState.get<OpenLinkMode>(storageKey) ?? OpenLinkMode.ALWAYS_ASK
     );
@@ -86,7 +98,9 @@ export class OpenInAppService extends Service {
   openLinkMode$ = LiveData.from(
     this.globalState.watch<OpenLinkMode>(storageKey),
     this.getOpenLinkMode()
-  ).map(v => v ?? OpenLinkMode.ALWAYS_ASK);
+  ).map(v =>
+    this.available ? (v ?? OpenLinkMode.ALWAYS_ASK) : OpenLinkMode.OPEN_IN_WEB
+  );
 
   setOpenLinkMode(mode: OpenLinkMode) {
     this.globalState.set(storageKey, mode);

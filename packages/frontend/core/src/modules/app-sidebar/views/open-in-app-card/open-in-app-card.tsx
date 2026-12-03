@@ -37,6 +37,8 @@ export const OpenInAppCard = () => {
 
   const appIcon = appIconMap[BUILD_CONFIG.appBuildType];
 
+  if (!openInAppService.available) return null;
+
   return (
     <div
       data-testid="open-in-app-card"
