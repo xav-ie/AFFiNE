@@ -9,6 +9,14 @@ import type { FrameworkProvider } from '@toeverything/infra';
 import { createWorkspaceCalendarExternalSource } from '../../database-block/calendar/workspace-calendar-source';
 import { groupByConfigList } from '../../database-block/group-by';
 import { propertiesPresets } from '../../database-block/properties';
+import {
+  createDatabaseCatalog,
+  DatabaseCatalogIdentifier,
+} from '../../database-block/relation-runtime/catalog';
+import {
+  createRelationDocLoader,
+  RelationDocLoaderIdentifier,
+} from '../../database-block/relation-runtime/loader';
 
 export function patchDatabaseBlockConfigService(
   framework?: FrameworkProvider
@@ -22,6 +30,16 @@ export function patchDatabaseBlockConfigService(
       });
       const source = createWorkspaceCalendarExternalSource(framework);
       di.addValue(CalendarExternalSourceProvider(source.id), source);
+      if (framework) {
+        di.addValue(
+          RelationDocLoaderIdentifier,
+          createRelationDocLoader(framework)
+        );
+        di.addValue(
+          DatabaseCatalogIdentifier,
+          createDatabaseCatalog(framework)
+        );
+      }
     },
   };
 }
