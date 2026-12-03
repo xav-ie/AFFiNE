@@ -4,6 +4,11 @@ import { CheckBoxCheckSolidIcon, CheckBoxUnIcon } from '@blocksuite/icons/lit';
 import { html } from 'lit';
 
 import { t } from '../../logical/type-presets.js';
+import {
+  isSameRelativeDate,
+  relativeDateLabel,
+  relativeDatePresets,
+} from '../relative-date.js';
 import { createLiteral } from './create.js';
 import type { LiteralItemsConfig } from './types.js';
 
@@ -22,6 +27,39 @@ export const allLiteralConfig: LiteralItemsConfig[] = [
             }}"
           ></date-picker>`;
         },
+      ];
+    },
+  }),
+  createLiteral({
+    type: t.relativeDate.instance(),
+    getItems: (_type, value, onChange) => {
+      const days = (direction: 'past' | 'next') =>
+        menu.input({
+          initialValue:
+            value.value?.kind === 'days' && value.value.direction === direction
+              ? String(value.value.count)
+              : '',
+          placeholder: direction === 'past' ? 'Past N days' : 'Next N days',
+          onChange: text => {
+            const count = Number.parseInt(text, 10);
+            if (Number.isInteger(count) && count >= 0) {
+              onChange({ kind: 'days', direction, count });
+            }
+          },
+        });
+      return [
+        menu.group({
+          items: relativeDatePresets.map(preset =>
+            menu.action({
+              name: relativeDateLabel(preset),
+              isSelected: isSameRelativeDate(value.value, preset),
+              select: () => {
+                onChange(preset);
+              },
+            })
+          ),
+        }),
+        menu.group({ items: [days('past'), days('next')] }),
       ];
     },
   }),

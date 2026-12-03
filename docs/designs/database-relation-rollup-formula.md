@@ -741,3 +741,69 @@ on a formula; formula over a rollup over a relation.
   time needs, and the offline cache hash changes on every upstream bump.
 - Version lockstep: the server image and the web bundle must come from the same
   tag; the module must derive both from one value.
+
+## 10. Relative date filters
+
+Added with Phase 2. The Notion import froze relative view filters ("today",
+"last week", "past 30 days", "next year") into absolute dates, so those views
+drift further from what they meant every day. Stock data-view has only two
+date filters, `before` and `after` an absolute date.
+
+### 10.1 Data model
+
+A filter condition keeps its shape, `{ type: 'filter', left, function, args }`.
+Three new filter functions take one argument of a new data type,
+`RelativeDate`, whose literal value is one of:
+
+```ts
+type RelativeDate =
+  | { kind: 'period'; unit: 'day' | 'week' | 'month' | 'year'; offset: number }
+  | { kind: 'days'; direction: 'past' | 'next'; count: number };
+```
+
+- `period`: the calendar day, week, month or year containing today, shifted
+  by `offset` units: day `-1, 0, 1` is yesterday, today, tomorrow; week, month
+  and year `-1, 0, 1` are last, this and next. Weeks start on Sunday, as
+  `date-fns` does by default.
+- `days`: today and the `count` days before it (`past`) or after it (`next`).
+
+Each value resolves to a range `[start, end]` of local time when the filter
+runs:
+
+| function | label | true when the date `d` is |
+|---|---|---|
+| `x-date-is-relative` | Is (relative) | `start <= d <= end` |
+| `x-date-before-relative` | Before (relative) | `d < start` |
+| `x-date-after-relative` | After (relative) | `d > end` |
+
+An empty date matches none of them. The `x-` prefix reserves the names
+against a future upstream function with another argument shape, as D1 does
+for property types. "Is (relative)" also gives a new row created in the
+filtered view the range's start as its default date, like the existing
+filters do.
+
+### 10.2 What stock or older clients do
+
+- `evalFilter` returns `true` for a function name it does not know, so a stock
+  client keeps every row for that condition: the view shows more rows, never
+  fewer, and other conditions still apply.
+- The filter bar finds no function config, so the condition's button shows
+  no text. Opening it and choosing a function replaces the condition; nothing
+  is rewritten until the user does that.
+- The server and the indexer do not evaluate view filters.
+
+### 10.3 Hook points
+
+All in `blocksuite/affine/data-view/src/core`, generic, no new dependency:
+
+- `logical/type-presets.ts`: the `relativeDate` data type.
+- `filter/relative-date.ts` (new): the value schema, range resolution and
+  labels.
+- `filter/filter-fn/date.ts`: the three functions.
+- `filter/literal/define.ts`: the argument editor (preset periods, and past or
+  next N days).
+
+The range is computed from `Date.now()` each time the filter is evaluated,
+which happens whenever the view's rows or filter change or the view is
+opened. A view left open across midnight keeps the previous day's range
+until one of those happens.

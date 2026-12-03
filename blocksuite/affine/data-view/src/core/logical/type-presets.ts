@@ -5,6 +5,7 @@ import type {
 import * as zod from 'zod';
 import Zod from 'zod';
 
+import { RelativeDateSchema } from '../filter/relative-date.js';
 import { ct } from './composite-type.js';
 import { defineDataType } from './data-type.js';
 import type { TypeConvertConfig, TypeInstance, ValueTypeOf } from './type.js';
@@ -32,6 +33,11 @@ export const dt = {
   image: defineDataType('Image', zod.string(), zod.string()),
   tag: defineDataType('Tag', zod.array(SelectTagSchema), zod.string()),
   user: defineDataType('User', UserInfoSchema, zod.string()),
+  relativeDate: defineDataType(
+    'RelativeDate',
+    zod.undefined(),
+    RelativeDateSchema
+  ),
 };
 export const t = {
   unknown,
