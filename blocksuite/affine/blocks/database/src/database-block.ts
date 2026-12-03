@@ -31,6 +31,8 @@ import {
   ExternalGroupByConfigProvider,
   lazy,
   renderUniLit,
+  RowCreateHookIdentifier,
+  RowTemplateMenuProviderIdentifier,
   type SingleView,
   uniMap,
 } from '@blocksuite/data-view';
@@ -151,6 +153,18 @@ export class DatabaseBlockComponent extends CaptionedBlockComponent<DatabaseBloc
             config
           );
         });
+      const rowCreateHook = this.std.provider.getOptional(
+        RowCreateHookIdentifier
+      );
+      if (rowCreateHook) {
+        dataSource.serviceSet(RowCreateHookIdentifier, rowCreateHook);
+      }
+      const rowTemplates = this.std.provider.getOptional(
+        RowTemplateMenuProviderIdentifier
+      );
+      if (rowTemplates) {
+        dataSource.serviceSet(RowTemplateMenuProviderIdentifier, rowTemplates);
+      }
       this.std.provider
         .getAll(CalendarExternalSourceProvider)
         .forEach(source => {

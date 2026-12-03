@@ -9,7 +9,11 @@ import { REFERENCE_NODE } from '@blocksuite/affine-shared/consts';
 import { TelemetryProvider } from '@blocksuite/affine-shared/services';
 import type { AffineTextAttributes } from '@blocksuite/affine-shared/types';
 import { createDefaultDoc, matchModels } from '@blocksuite/affine-shared/utils';
-import type { DetailSlotProps, SingleView } from '@blocksuite/data-view';
+import {
+  type DetailSlotProps,
+  RowTemplateMenuProviderIdentifier,
+  type SingleView,
+} from '@blocksuite/data-view';
 import { SignalWatcher, WithDisposable } from '@blocksuite/global/lit';
 import { type EditorHost, ShadowlessElement } from '@blocksuite/std';
 import type { BaseTextAttributes } from '@blocksuite/store';
@@ -101,8 +105,35 @@ export class NoteRenderer
     `;
   }
 
+  /** With row templates: "Empty page" plus one button per template. */
+  private renderTemplateActions() {
+    const dataSource = this.view?.manager.dataSource;
+    const provider = dataSource?.serviceGet(RowTemplateMenuProviderIdentifier);
+    const actions =
+      dataSource && provider
+        ? provider.peekActions(dataSource, this.rowId, this.openDoc)
+        : [];
+    if (!actions.length) return;
+    const button = (name: string, select: () => void) =>
+      html`<button
+        class="database-row-template-action"
+        style="cursor: pointer;padding: 4px 10px;border-radius: 6px;border: 1px solid var(--affine-border-color);background: transparent;color: var(--affine-text-primary-color);font-size: 14px;"
+        @click="${select}"
+      >
+        ${name}
+      </button>`;
+    return html`<div
+      style="max-width: var(--affine-editor-width);margin: auto;display: flex;flex-wrap: wrap;gap: 8px;"
+    >
+      ${button('Empty page', () => this.addNote())}
+      ${actions.map(action => button(action.name, action.select))}
+    </div>`;
+  }
+
   renderNote() {
     if (this.allowCreateDoc$.value) {
+      const templates = this.renderTemplateActions();
+      if (templates) return templates;
       return html` <div>
         <div
           @click="${this.addNote}"

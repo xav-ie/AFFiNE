@@ -32,6 +32,7 @@ import {
 } from 'react';
 
 import { useAsyncCallback } from '../../components/hooks/affine-async-hooks';
+import { DatabaseRowTemplateItems } from '../database-block/row-templates/starter-bar-items';
 import * as styles from './starter-bar.css';
 
 const Badge = forwardRef<
@@ -85,6 +86,8 @@ const StarterBarNotEmpty = ({ doc }: { doc: Store }) => {
     record?.setPrimaryMode('edgeless');
     editorService.editor.setMode('edgeless');
   }, [doc.id, docsService.list, editorService.editor]);
+
+  const closeTemplateMenu = useCallback(() => setTemplateMenuOpen(false), []);
 
   const onTemplateMenuOpenChange = useCallback((open: boolean) => {
     if (open) track.doc.editor.starterBar.openTemplateListMenu();
@@ -140,6 +143,12 @@ const StarterBarNotEmpty = ({ doc }: { doc: Store }) => {
               open: templateMenuOpen,
               onOpenChange: onTemplateMenuOpenChange,
             }}
+            prefixItems={
+              <DatabaseRowTemplateItems
+                docId={doc.id}
+                onApplied={closeTemplateMenu}
+              />
+            }
             suffixItems={
               <>
                 <MenuSeparator />

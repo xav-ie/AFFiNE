@@ -1,8 +1,13 @@
+import {
+  popMenu,
+  popupTargetFromElement,
+} from '@blocksuite/affine-components/context-menu';
 import { unsafeCSSVarV2 } from '@blocksuite/affine-shared/theme';
 import { IS_MOBILE } from '@blocksuite/global/env';
-import { PlusIcon } from '@blocksuite/icons/lit';
-import { css, html } from 'lit';
+import { ArrowDownSmallIcon, PlusIcon } from '@blocksuite/icons/lit';
+import { css, html, nothing } from 'lit';
 
+import { RowTemplateMenuProviderIdentifier } from '../../../../core/row-template.js';
 import { WidgetBase } from '../../../../core/widget/widget-base.js';
 
 const styles = css`
@@ -12,6 +17,16 @@ const styles = css`
 
   .new-record svg {
     font-size: 20px;
+    color: ${unsafeCSSVarV2('icon/primary')};
+  }
+
+  .new-record-group {
+    display: flex;
+    align-items: center;
+  }
+
+  .new-record-templates svg {
+    font-size: 16px;
     color: ${unsafeCSSVarV2('icon/primary')};
   }
 `;
@@ -24,6 +39,20 @@ export class DataViewHeaderToolsAddRow extends WidgetBase {
     this.dataViewLogic.addRow?.('start');
   };
 
+  private readonly onOpenTemplates = (event: MouseEvent) => {
+    if (this.readonly$.value) return;
+    const dataSource = this.view.manager.dataSource;
+    const provider = dataSource.serviceGet(RowTemplateMenuProviderIdentifier);
+    if (!provider) return;
+    popMenu(popupTargetFromElement(event.currentTarget as HTMLElement), {
+      options: {
+        items: provider.rowMenu(dataSource, () => {
+          this.dataViewLogic.addRow?.('start');
+        }),
+      },
+    });
+  };
+
   private get readonly$() {
     return this.view.readonly$;
   }
@@ -32,17 +61,31 @@ export class DataViewHeaderToolsAddRow extends WidgetBase {
     if (this.readonly$.value) {
       return;
     }
-    return html` <data-view-component-button
-      class="affine-database-toolbar-item new-record"
-      .onClick="${this.onAddNewRecord}"
-      .icon="${PlusIcon()}"
-      .text="${
-        IS_MOBILE
-          ? html`<span style="font-weight: 500">New</span>`
-          : html`<span style="font-weight: 500">New Record</span>`
-      }"
-    >
-    </data-view-component-button>`;
+    return html`<div class="new-record-group">
+      <data-view-component-button
+        class="affine-database-toolbar-item new-record"
+        .onClick="${this.onAddNewRecord}"
+        .icon="${PlusIcon()}"
+        .text="${
+          IS_MOBILE
+            ? html`<span style="font-weight: 500">New</span>`
+            : html`<span style="font-weight: 500">New Record</span>`
+        }"
+      >
+      </data-view-component-button>
+      ${
+        this.view.manager.dataSource.serviceGet(
+          RowTemplateMenuProviderIdentifier
+        )
+          ? html`<data-view-component-button
+              class="affine-database-toolbar-item new-record-templates"
+              data-testid="new-record-templates"
+              .onClick="${this.onOpenTemplates}"
+              .icon="${ArrowDownSmallIcon()}"
+            ></data-view-component-button>`
+          : nothing
+      }
+    </div>`;
   }
 }
 

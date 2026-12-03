@@ -4,6 +4,7 @@ import { computed, type ReadonlySignal, signal } from '@preact/signals-core';
 
 import type { Variable } from '../expression/types.js';
 import type { PropertyMetaConfig } from '../property/property-config.js';
+import { RowCreateHookIdentifier } from '../row-template.js';
 import type { TraitKey } from '../traits/key.js';
 import type { DatabaseFlags } from '../types.js';
 import { computedLock } from '../utils/lock.js';
@@ -260,7 +261,11 @@ export abstract class SingleViewBase<
 
   rowAdd(insertPosition: InsertToPosition | number): string {
     this.lockRows(false);
-    return this.dataSource.rowAdd(insertPosition);
+    const rowId = this.dataSource.rowAdd(insertPosition);
+    this.dataSource
+      .serviceGet(RowCreateHookIdentifier)
+      ?.afterRowAdd(this.dataSource, rowId);
+    return rowId;
   }
 
   rowGetOrCreate(rowId: string): Row {

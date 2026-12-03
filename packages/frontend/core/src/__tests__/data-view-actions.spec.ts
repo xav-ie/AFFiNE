@@ -41,6 +41,7 @@ describe('data view helpers', () => {
     const ds = {
       rowAdd: vi.fn().mockReturnValue('id'),
       rowDelete: vi.fn(),
+      serviceGet: () => null,
     } as any;
     const manager = { dataSource: ds } as any;
     const view = new TestView(manager, 'v1');

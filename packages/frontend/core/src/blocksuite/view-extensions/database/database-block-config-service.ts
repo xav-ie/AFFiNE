@@ -1,6 +1,8 @@
 import {
   DatabaseBlockDataSource,
   ExternalGroupByConfigProvider,
+  RowCreateHookIdentifier,
+  RowTemplateMenuProviderIdentifier,
 } from '@blocksuite/affine/blocks/database';
 import type { ExtensionType } from '@blocksuite/affine/store';
 import { CalendarExternalSourceProvider } from '@blocksuite/data-view/view-presets';
@@ -17,6 +19,8 @@ import {
   createRelationDocLoader,
   RelationDocLoaderIdentifier,
 } from '../../database-block/relation-runtime/loader';
+import { getRowTemplateService } from '../../database-block/row-templates';
+import { createRowTemplateMenu } from '../../database-block/row-templates/menu';
 
 export function patchDatabaseBlockConfigService(
   framework?: FrameworkProvider
@@ -38,6 +42,12 @@ export function patchDatabaseBlockConfigService(
         di.addValue(
           DatabaseCatalogIdentifier,
           createDatabaseCatalog(framework)
+        );
+        const rowTemplates = getRowTemplateService(framework);
+        di.addValue(RowCreateHookIdentifier, rowTemplates);
+        di.addValue(
+          RowTemplateMenuProviderIdentifier,
+          createRowTemplateMenu(rowTemplates)
         );
       }
     },

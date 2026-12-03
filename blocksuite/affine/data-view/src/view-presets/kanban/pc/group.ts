@@ -1,6 +1,7 @@
 import {
   menu,
   popFilterableSimpleMenu,
+  popMenu,
   popupTargetFromElement,
 } from '@blocksuite/affine-components/context-menu';
 import { SignalWatcher, WithDisposable } from '@blocksuite/global/lit';
@@ -13,6 +14,7 @@ import { html } from 'lit/static-html.js';
 
 import { GroupTitle } from '../../../core/group-by/group-title.js';
 import type { Group } from '../../../core/group-by/trait.js';
+import { RowTemplateMenuProviderIdentifier } from '../../../core/row-template.js';
 import { dragHandler } from '../../../core/utils/wc-dnd/dnd-context.js';
 import type { KanbanViewUILogic } from './kanban-view-ui-logic.js';
 
@@ -113,7 +115,22 @@ export class KanbanGroup extends SignalWatcher(
     this.requestUpdate();
   };
 
-  private readonly clickAddCardInStart = () => {
+  /** With row templates, the header "+" asks which one to use first. */
+  private readonly clickAddCardInStart = (event?: MouseEvent) => {
+    const dataSource = this.view.manager.dataSource;
+    const provider = dataSource.serviceGet(RowTemplateMenuProviderIdentifier);
+    if (event && provider?.hasTemplates(dataSource)) {
+      popMenu(popupTargetFromElement(event.currentTarget as HTMLElement), {
+        options: {
+          items: provider.rowMenu(dataSource, this.addCardInStart),
+        },
+      });
+      return;
+    }
+    this.addCardInStart();
+  };
+
+  private readonly addCardInStart = () => {
     const id = this.view.addCard('start', this.group.key);
     requestAnimationFrame(() => {
       const columnId =
