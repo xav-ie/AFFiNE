@@ -4,6 +4,7 @@ import {
   propertyType,
   type SelectTag,
   t,
+  validTime,
 } from '@blocksuite/affine/blocks/database';
 import { signal, untracked } from '@preact/signals-core';
 import zod from 'zod';
@@ -373,6 +374,9 @@ export function toCell(value: FormulaValue, type: FormulaType): FormulaCell {
     case 'date':
       if (value != null && !isDate(value)) {
         throw new FormulaError(`Expected a date, got "${toText(value)}"`);
+      }
+      if (value != null && validTime(value.ms) == null) {
+        throw new FormulaError('The date is out of range');
       }
       return { type, value: value == null ? null : value.ms };
     case 'boolean':

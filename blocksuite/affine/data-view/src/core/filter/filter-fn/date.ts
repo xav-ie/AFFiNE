@@ -1,8 +1,8 @@
 import { addDays } from 'date-fns/addDays';
-import { format } from 'date-fns/format';
 import { subDays } from 'date-fns/subDays';
 
 import { t } from '../../logical/type-presets.js';
+import { formatDate } from '../../utils/date.js';
 import { relativeDateLabel, relativeDateRange } from '../relative-date.js';
 import { createFilter } from './create.js';
 
@@ -12,7 +12,10 @@ export const dateFilter = [
     self: t.date.instance(),
     args: [t.date.instance()] as const,
     label: 'Before',
-    shortString: v => (v ? ` < ${format(v.value, 'yyyy/MM/dd')}` : undefined),
+    shortString: v => {
+      const text = formatDate(v?.value, 'yyyy/MM/dd');
+      return text ? ` < ${text}` : undefined;
+    },
     impl: (self, value) => {
       if (self == null) {
         return false;
@@ -26,7 +29,10 @@ export const dateFilter = [
     self: t.date.instance(),
     args: [t.date.instance()] as const,
     label: 'After',
-    shortString: v => (v ? ` > ${format(v.value, 'yyyy/MM/dd')}` : undefined),
+    shortString: v => {
+      const text = formatDate(v?.value, 'yyyy/MM/dd');
+      return text ? ` > ${text}` : undefined;
+    },
     impl: (self, value) => {
       if (self == null) {
         return false;

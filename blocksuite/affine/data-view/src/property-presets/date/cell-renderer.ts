@@ -7,11 +7,11 @@ import { createLitPortal } from '@blocksuite/affine-components/portal';
 import { IS_MOBILE } from '@blocksuite/global/env';
 import { flip, offset } from '@floating-ui/dom';
 import { computed, signal } from '@preact/signals-core';
-import { format } from 'date-fns/format';
 import { html } from 'lit';
 
 import { BaseCellRenderer } from '../../core/property/index.js';
 import { createFromBaseCellRenderer } from '../../core/property/renderer.js';
+import { formatDate } from '../../core/utils/date.js';
 import { createIcon } from '../../core/utils/uni-icon.js';
 import {
   dateCellStyle,
@@ -129,8 +129,8 @@ export class DateCell extends BaseCellRenderer<number, number> {
 
   tempValue$ = signal<Date | undefined>();
 
-  format(value?: Date) {
-    return value ? format(value, 'yyyy/MM/dd') : '';
+  format(value?: Date | number) {
+    return formatDate(value, 'yyyy/MM/dd');
   }
 
   formattedTempValue$ = computed(() => {
@@ -138,8 +138,7 @@ export class DateCell extends BaseCellRenderer<number, number> {
   });
   formattedValue$ = computed(() => {
     return (
-      this.formattedTempValue$.value ||
-      this.format(this.value ? new Date(this.value) : undefined)
+      this.formattedTempValue$.value || this.format(this.value ?? undefined)
     );
   });
 

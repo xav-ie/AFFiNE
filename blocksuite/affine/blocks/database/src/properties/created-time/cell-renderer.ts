@@ -2,9 +2,9 @@ import {
   BaseCellRenderer,
   createFromBaseCellRenderer,
   createIcon,
+  formatDate,
 } from '@blocksuite/data-view';
 import { css } from '@emotion/css';
-import { format } from 'date-fns/format';
 import { html } from 'lit';
 
 import { createdTimePropertyModelConfig } from './define.js';
@@ -25,9 +25,7 @@ const textStyle = css({
 
 export class CreatedTimeCell extends BaseCellRenderer<number, number> {
   renderContent() {
-    const formattedDate = this.value
-      ? format(this.value, 'yyyy-MM-dd HH:mm:ss')
-      : '';
+    const formattedDate = formatDate(this.value, 'yyyy-MM-dd HH:mm:ss');
     return html`<div class="${textStyle}">${formattedDate}</div>`;
   }
 

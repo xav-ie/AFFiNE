@@ -2,7 +2,6 @@ import hash from '@emotion/hash';
 import {
   addDays,
   differenceInCalendarDays,
-  format as fmt,
   isToday,
   isTomorrow,
   isYesterday,
@@ -14,6 +13,7 @@ import {
 
 import type { TypeInstance } from '../logical/type.js';
 import { t } from '../logical/type-presets.js';
+import { formatDate as fmt, validTime } from '../utils/date.js';
 import { createUniComponentFromWebComponent } from '../utils/uni-component/uni-component.js';
 import { BooleanGroupView } from './renderer/boolean-group.js';
 import { DateGroupView } from './renderer/date-group.js';
@@ -49,9 +49,10 @@ function buildDateCfg(
   return createGroupByConfig({
     name,
     matchType: t.date.instance(),
-    groupName: (_t, v) => groupName(v),
+    groupName: (_t, v) => groupName(validTime(v) ?? null),
     defaultKeys: _t => [ungroups],
-    valuesGroup: (v: number | null, _t) => grouper(v),
+    // A value that is not a valid date groups with the empty ones.
+    valuesGroup: (v: number | null, _t) => grouper(validTime(v) ?? null),
     addToGroup: (grp: number | null, _old: number | null) => grp,
     view: createUniComponentFromWebComponent(DateGroupView),
   });
