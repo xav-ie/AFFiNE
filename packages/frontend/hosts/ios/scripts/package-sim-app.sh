@@ -6,11 +6,33 @@ set -euo pipefail
 #
 # Usage:
 #   ./packages/frontend/hosts/ios/scripts/package-sim-app.sh [debug|release] [out_dir]
+#   ./packages/frontend/hosts/ios/scripts/package-sim-app.sh --binary <executable> <out_dir>
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 IOS_HOST_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 REPO_ROOT="$(cd "$IOS_HOST_DIR/../../../.." && pwd)"
 MANIFEST="$REPO_ROOT/packages/frontend/Cargo.toml"
+
+sign_bundle() {
+  local APP_DIR="$1"
+  cp "$IOS_HOST_DIR/Info.plist" "$APP_DIR/Info.plist"
+  printf 'APPL????' > "$APP_DIR/PkgInfo"
+  codesign --force --sign - "$APP_DIR"
+
+  test -s "$APP_DIR/AffineIosHost"
+  test -s "$APP_DIR/Info.plist"
+  echo "==> Assembled iOS Simulator bundle: $APP_DIR"
+}
+
+if [ "${1:-}" = --binary ]; then
+  APP_DIR="${3:?Set the output directory.}/AffineIosHost.app"
+  test -s "${2:?Set the path to the host executable.}"
+  rm -rf "$APP_DIR"
+  mkdir -p "$APP_DIR"
+  cp "$2" "$APP_DIR/AffineIosHost"
+  sign_bundle "$APP_DIR"
+  exit
+fi
 
 PROFILE="${1:-debug}"
 OUT_DIR="${2:-$REPO_ROOT/packages/frontend/target/ios-sim-app}"
@@ -62,10 +84,4 @@ swiftc -emit-executable \
   -o "$APP_DIR/AffineIosHost" \
   "$IOS_HOST_DIR"/Sources/*.swift
 
-cp "$IOS_HOST_DIR/Info.plist" "$APP_DIR/Info.plist"
-printf 'APPL????' > "$APP_DIR/PkgInfo"
-codesign --force --sign - "$APP_DIR"
-
-test -s "$APP_DIR/AffineIosHost"
-test -s "$APP_DIR/Info.plist"
-echo "==> Assembled iOS Simulator bundle: $APP_DIR"
+sign_bundle "$APP_DIR"
