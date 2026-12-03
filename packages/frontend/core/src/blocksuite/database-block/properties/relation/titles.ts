@@ -7,33 +7,52 @@ export const UNTITLED = 'Untitled';
 
 type Reference = { pageId?: string; title?: string };
 
+type Delta = { insert?: unknown; attributes?: { reference?: Reference } };
+
 /**
- * A row's title as shown in a relation chip: its text, with linked doc
- * references replaced by the linked doc's current title (or the alias the
- * reference carries). Reactive on the row text and on doc metas.
+ * Rich text as read text: linked doc references become the linked doc's
+ * current title (or the alias the reference carries). Reactive on doc metas.
  */
-export function rowTitle(model: DatabaseBlockModel, rowId: string): string {
-  const row = model.children[model.childMap.value.get(rowId) ?? -1];
-  const deltas = (row?.text?.deltas$.value ?? []) as {
-    insert?: unknown;
-    attributes?: { reference?: Reference };
-  }[];
-  let title = '';
+export function referenceText(
+  deltas: readonly Delta[],
+  workspace: DatabaseBlockModel['store']['workspace']
+): string {
+  let text = '';
   for (const delta of deltas) {
     const reference = delta.attributes?.reference;
     if (reference?.pageId) {
       if (reference.title) {
-        title += reference.title;
+        text += reference.title;
       } else {
-        const workspace = model.store.workspace;
         trackDocMetas(workspace);
-        title += workspace.meta.getDocMeta(reference.pageId)?.title || UNTITLED;
+        text += workspace.meta.getDocMeta(reference.pageId)?.title || UNTITLED;
       }
     } else if (typeof delta.insert === 'string') {
-      title += delta.insert;
+      text += delta.insert;
     }
   }
-  return title.trim() || UNTITLED;
+  return text;
+}
+
+/** A row title's deltas; reactive on the row text. */
+export function rowTitleDeltas(
+  model: DatabaseBlockModel,
+  rowId: string
+): Delta[] {
+  const row = model.children[model.childMap.value.get(rowId) ?? -1];
+  return (row?.text?.deltas$.value ?? []) as Delta[];
+}
+
+/**
+ * A row's title as shown in a relation chip: its text, with linked doc
+ * references read as the linked doc's title. Reactive on the row text and
+ * on doc metas.
+ */
+export function rowTitle(model: DatabaseBlockModel, rowId: string): string {
+  return (
+    referenceText(rowTitleDeltas(model, rowId), model.store.workspace).trim() ||
+    UNTITLED
+  );
 }
 
 export const RELATION_TAG_COLOR = cssVarV2('chip/label/grey');

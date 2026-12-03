@@ -22,9 +22,14 @@ import {
   type ViewManager,
   viewType,
 } from '@blocksuite/affine/blocks/database';
+import type { DatabaseBlockModel } from '@blocksuite/affine/model';
 import type { InsertToPosition } from '@blocksuite/affine/shared/utils';
 import { computed, signal, untracked } from '@preact/signals-core';
 
+import {
+  referenceText,
+  rowTitleDeltas,
+} from '../../properties/relation/titles';
 import {
   type Bucket,
   type ChartData,
@@ -133,6 +138,17 @@ type GroupInfo = {
   config: GroupByConfig;
   type: TypeInstance;
   columnId: string;
+};
+
+/** The deltas of a rich text cell value, a Text or a Y.Text. */
+const richTextDeltas = (value: unknown) => {
+  const text = value as {
+    deltas$?: { value: unknown[] };
+    toDelta?: () => unknown[];
+  } | null;
+  return (text?.deltas$?.value ?? text?.toDelta?.()) as
+    | Parameters<typeof referenceText>[0]
+    | undefined;
 };
 
 /** Tag options carried by a tag or list of tags type, for colours. */
@@ -295,8 +311,32 @@ export class ChartSingleView extends SingleViewBase<ChartViewData> {
     return { config, type, columnId: groupBy.columnId };
   }
 
+  /**
+   * A cell as text for labels and text buckets: title and rich text cells
+   * read linked pages as their titles, as relation chips do.
+   */
+  private cellText(rowId: string, columnId: string): string {
+    const cell = this.cellGetOrCreate(rowId, columnId);
+    const type = this.dataSource.propertyTypeGet(columnId);
+    const model = (this.dataSource as { model?: DatabaseBlockModel }).model;
+    if (model && (type === 'title' || type === 'rich-text')) {
+      // Subscribes to the cell; the deltas come from the text itself.
+      void cell.jsonValue$.value;
+      const deltas =
+        type === 'title'
+          ? rowTitleDeltas(model, rowId)
+          : richTextDeltas(this.dataSource.cellValueGet(rowId, columnId));
+      if (deltas) return referenceText(deltas, model.store.workspace).trim();
+    }
+    return cell.stringValue$.value ?? '';
+  }
+
   private buckets(info: GroupInfo, rowId: string): Bucket[] {
-    const json = this.cellGetOrCreate(rowId, info.columnId).jsonValue$.value;
+    const type = this.dataSource.propertyTypeGet(info.columnId);
+    const json =
+      type === 'title' || type === 'rich-text'
+        ? this.cellText(rowId, info.columnId) || null
+        : this.cellGetOrCreate(rowId, info.columnId).jsonValue$.value;
     const options = tagOptions(info.type);
     return info.config
       .valuesGroup(json ?? null, info.type)
@@ -394,7 +434,7 @@ export class ChartSingleView extends SingleViewBase<ChartViewData> {
         ? this.cellGetOrCreate(row.rowId, columnId).jsonValue$.value
         : null;
       const label = labelColumnId
-        ? this.cellGetOrCreate(row.rowId, labelColumnId).stringValue$.value
+        ? this.cellText(row.rowId, labelColumnId)
         : undefined;
       return {
         key: row.rowId,

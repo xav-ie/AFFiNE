@@ -5,6 +5,7 @@ import {
   DatabaseBlockDataSource,
   type PropertyMetaConfig,
 } from '@blocksuite/affine/blocks/database';
+import { Text } from '@blocksuite/affine/store';
 import { effect } from '@preact/signals-core';
 import {
   afterEach,
@@ -214,6 +215,58 @@ describe('chart view', () => {
       ['3', 3],
       ['4', 4],
     ]);
+  });
+
+  test('labels read a linked page title as the page title, per row and grouped', () => {
+    const workspace = createWorkspace();
+    workspace.createDoc('october');
+    workspace.meta.setDocMeta('october', { title: '2025-10 October' });
+    const linked = () =>
+      new Text([
+        {
+          insert: ' ',
+          attributes: {
+            reference: { type: 'LinkedPage', pageId: 'october' },
+          },
+        },
+      ] as never);
+    const db = createDatabase(workspace, 'events', [
+      '2025-11 November',
+      linked(),
+      '2025-09 September',
+    ]);
+    const notes = db.ds.propertyAdd('end', {
+      type: 'rich-text',
+      name: 'Notes',
+    })!;
+    db.ds.cellValueChange(db.rows[0], notes, linked());
+    db.ds.cellValueChange(db.rows[2], notes, new Text('plain'));
+    const count = db.ds.propertyAdd('end', { type: 'number', name: 'N' })!;
+    db.rows.forEach((row, i) => db.ds.cellValueChange(row, count, i + 1));
+
+    const perRow = chartOf(db, { order: 'key' });
+    perRow.chartUpdate({ x: perRow.rowsX() });
+    expect(series(perRow)).toEqual([
+      ['2025-09 September', 3],
+      ['2025-10 October', 2],
+      ['2025-11 November', 1],
+    ]);
+
+    const title = db.ds.properties$.value.find(
+      id => db.ds.propertyTypeGet(id) === 'title'
+    )!;
+    const byTitle = chartOf(db, { x: group(title, 'text') });
+    expect(series(byTitle)).toContainEqual(['2025-10 October', 1]);
+    const byNotes = chartOf(db, { x: group(notes, 'text') });
+    expect(series(byNotes)).toEqual(
+      expect.arrayContaining([
+        ['2025-10 October', 1],
+        ['plain', 1],
+      ])
+    );
+
+    workspace.meta.setDocMeta('october', { title: 'October 2025' });
+    expect(series(perRow)?.map(([label]) => label)).toContain('October 2025');
   });
 
   test('switching X mode keeps Y valid and drops series for per row', () => {
