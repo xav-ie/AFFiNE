@@ -190,6 +190,10 @@ export class FormulaEditor extends ShadowlessElement {
       expression: this.result.expression,
     });
     this.saved = true;
+    // Close the editor's popup so the column menu under it takes clicks.
+    (
+      this.closest('affine-menu') as { menu?: { close(): void } } | null
+    )?.menu?.close();
   }
 
   private readonly onKeyDown = (event: KeyboardEvent) => {

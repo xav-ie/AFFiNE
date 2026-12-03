@@ -160,6 +160,31 @@ describe('column settings menus', () => {
     expect(relationData(a.ds.propertyDataGet(relation)).limit).toBe('many');
   });
 
+  test('saving in the formula editor closes its popup', async () => {
+    const workspace = createWorkspace();
+    const db = createDatabase(workspace, 'a', ['A1']);
+    const formula = db.ds.propertyAdd('end', { type: 'x-formula', name: 'F' })!;
+    await openMenu(formulaMenu(property(db, formula)));
+    document
+      .querySelector('affine-menu-sub-menu')!
+      .dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    await frame();
+    const editor = document.querySelector('x-formula-editor') as FormulaEditor;
+    await editor.updateComplete;
+    expect(document.querySelectorAll('affine-menu')).toHaveLength(2);
+    const textarea = editor.querySelector('textarea')!;
+    textarea.value = '1 + 1';
+    textarea.dispatchEvent(new Event('input'));
+    textarea.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Enter', ctrlKey: true })
+    );
+    await frame();
+    expect(formulaData(db.ds.propertyDataGet(formula)).expression).toBe(
+      '1 + 1'
+    );
+    expect(document.querySelectorAll('affine-menu')).toHaveLength(1);
+  });
+
   test('settings popups flip and shift to stay inside the viewport', () => {
     expect(
       SETTINGS_POPUP_MIDDLEWARE.map(middleware => middleware.name)
