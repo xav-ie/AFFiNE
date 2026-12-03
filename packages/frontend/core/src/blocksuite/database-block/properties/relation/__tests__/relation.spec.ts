@@ -1,15 +1,12 @@
 /** @vitest-environment happy-dom */
 import 'fake-indexeddb/auto';
 
-import { getStoreManager } from '@affine/core/blocksuite/manager/store';
 import {
   DatabaseBlockDataSource,
   EditorHostKey,
   type PropertyMetaConfig,
 } from '@blocksuite/affine/blocks/database';
-import type { DatabaseBlockModel } from '@blocksuite/affine/model';
 import { Text } from '@blocksuite/affine/store';
-import { TestWorkspace } from '@blocksuite/affine/store/test';
 import { computed, signal } from '@preact/signals-core';
 import {
   afterEach,
@@ -23,6 +20,14 @@ import {
 import * as Y from 'yjs';
 
 import type { RelationDocLoader } from '../../../relation-runtime/loader';
+import {
+  addRelation,
+  createDatabase,
+  createWorkspace,
+  type Database,
+  jsonValue,
+  stringValue,
+} from '../../__tests__/fixture';
 import { relationData } from '../define';
 import { mirrorState } from '../mirror-define';
 import { FALLBACK_LOAD_TIMEOUT, resolveDatabase } from '../resolve';
@@ -35,88 +40,13 @@ import {
 } from '../settings-menu';
 import { relationMirrorPropertyConfig, relationPropertyConfig } from '../view';
 
-const extensions = getStoreManager().config.init().value.get('store');
-
 const relationPresets: PropertyMetaConfig<string, any, any, any>[] = [
   relationPropertyConfig,
   relationMirrorPropertyConfig,
 ];
 
-type Database = {
-  docId: string;
-  model: DatabaseBlockModel;
-  ds: DatabaseBlockDataSource;
-  rows: string[];
-};
-
-function createWorkspace() {
-  const workspace = new TestWorkspace({ id: 'test' });
-  workspace.meta.initialize();
-  workspace.storeExtensions = extensions;
-  return workspace;
-}
-
-function createDatabase(
-  workspace: TestWorkspace,
-  docId: string,
-  rows: (string | Text)[]
-): Database {
-  const store = workspace.createDoc(docId).getStore();
-  store.load();
-  const pageId = store.addBlock('affine:page', { title: new Text(docId) });
-  const noteId = store.addBlock('affine:note', {}, pageId);
-  const databaseId = store.addBlock(
-    'affine:database',
-    { title: new Text(`${docId} database`) },
-    noteId
-  );
-  const model = store.getBlock(databaseId)!.model as DatabaseBlockModel;
-  return {
-    docId,
-    model,
-    ds: new DatabaseBlockDataSource(model),
-    rows: rows.map(text =>
-      store.addBlock(
-        'affine:paragraph',
-        { text: typeof text === 'string' ? new Text(text) : text },
-        databaseId
-      )
-    ),
-  };
-}
-
-function addRelation(owner: Database, target: Database) {
-  const propertyId = owner.ds.propertyAdd('end', {
-    type: 'x-relation',
-    name: 'Related',
-  })!;
-  retarget(owner.ds, propertyId, {
-    docId: target.docId,
-    databaseId: target.model.id,
-  });
-  return propertyId;
-}
-
 const dataOf = (db: Database, propertyId: string) =>
   relationData(db.ds.propertyDataGet(propertyId));
-
-function stringValue(db: Database, rowId: string, propertyId: string) {
-  const meta = db.ds.propertyMetaGet(db.ds.propertyTypeGet(propertyId)!)!;
-  return meta.config.rawValue.toString({
-    value: db.ds.cellValueGet(rowId, propertyId),
-    data: db.ds.propertyDataGet(propertyId),
-    dataSource: db.ds,
-  });
-}
-
-function jsonValue(db: Database, rowId: string, propertyId: string) {
-  const meta = db.ds.propertyMetaGet(db.ds.propertyTypeGet(propertyId)!)!;
-  return meta.config.rawValue.toJson({
-    value: db.ds.cellValueGet(rowId, propertyId),
-    data: db.ds.propertyDataGet(propertyId),
-    dataSource: db.ds,
-  });
-}
 
 beforeAll(() => {
   vi.stubGlobal('requestAnimationFrame', (callback: () => void) => {

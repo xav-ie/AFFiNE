@@ -7,6 +7,7 @@ import {
   relationMirrorPropertyConfig,
   relationPropertyConfig,
 } from './relation/view';
+import { rollupPropertyConfig } from './rollup/view';
 
 export const propertiesPresets: PropertyMetaConfig<string, any, any, any>[] = [
   filePropertyConfig,
@@ -14,4 +15,5 @@ export const propertiesPresets: PropertyMetaConfig<string, any, any, any>[] = [
   createdByPropertyConfig,
   relationPropertyConfig,
   relationMirrorPropertyConfig,
+  rollupPropertyConfig,
 ];

@@ -227,6 +227,7 @@ export const relationMenu = (property: Property): MenuConfig[] => {
     : 'None';
   const items: MenuConfig[] = [
     menu.subMenu({
+      openOnHover: false,
       name: 'Related to',
       postfix: html`<div
         style="color: var(--affine-text-secondary-color);font-size: 14px;"

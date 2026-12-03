@@ -97,18 +97,23 @@ export function mirrorIds(
   if (!(dataSource instanceof DatabaseBlockDataSource)) {
     return [];
   }
-  return cachedCompute(dataSource.model, `${propertyId}:${rowId}`, () => {
-    const state = mirrorState(
-      dataSource,
-      dataSource.propertyDataGet(propertyId)
-    );
-    if (state.status !== 'ready') {
-      return [];
-    }
-    return (
-      mirrorIndex(state.owner.model, state.ownerPropertyId).get(rowId) ?? []
-    );
-  });
+  return cachedCompute(
+    dataSource.model,
+    `${propertyId}:${rowId}`,
+    () => {
+      const state = mirrorState(
+        dataSource,
+        dataSource.propertyDataGet(propertyId)
+      );
+      if (state.status !== 'ready') {
+        return [];
+      }
+      return (
+        mirrorIndex(state.owner.model, state.ownerPropertyId).get(rowId) ?? []
+      );
+    },
+    () => []
+  );
 }
 
 /**
