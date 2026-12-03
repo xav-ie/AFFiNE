@@ -40,12 +40,16 @@ export interface ViewManager {
 export class ViewManagerBase implements ViewManager {
   _currentViewId$ = signal<string | undefined>(undefined);
 
+  /** Views of a known type; others are kept in the data but not shown. */
   views$ = computed(() => {
-    return this.dataSource.viewDataList$.value.map(data => data.id);
+    return this.dataSource.viewDataList$.value
+      .filter(data => this.dataSource.viewMetaGetById(data.id))
+      .map(data => data.id);
   });
 
   currentViewId$ = computed(() => {
-    return this._currentViewId$.value ?? this.views$.value[0];
+    const id = this._currentViewId$.value;
+    return id && this.views$.value.includes(id) ? id : this.views$.value[0];
   });
 
   currentView$ = computed(() => {

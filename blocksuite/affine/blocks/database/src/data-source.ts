@@ -179,7 +179,24 @@ export class DatabaseBlockDataSource extends DataSourceBase {
 
   override viewManager: ViewManager = new ViewManagerBase(this);
 
-  viewMetas = databaseBlockViews;
+  /** View types registered by the app, beside the built in ones. */
+  static externalViews = signal<ViewMeta[]>([]);
+
+  get viewMetas(): ViewMeta[] {
+    return [
+      ...databaseBlockViews,
+      ...DatabaseBlockDataSource.externalViews.value,
+    ];
+  }
+
+  private viewMetaFind(type: string): ViewMeta | undefined {
+    return (
+      databaseBlockViewMap[type] ??
+      DatabaseBlockDataSource.externalViews.value.find(
+        view => view.type === type
+      )
+    );
+  }
 
   get doc() {
     return this._model.store;
@@ -616,7 +633,7 @@ export class DatabaseBlockDataSource extends DataSourceBase {
   }
 
   viewMetaGet(type: string): ViewMeta {
-    const view = databaseBlockViewMap[type];
+    const view = this.viewMetaFind(type);
     if (!view) {
       throw new BlockSuiteError(
         ErrorCode.DatabaseBlockError,
@@ -631,7 +648,8 @@ export class DatabaseBlockDataSource extends DataSourceBase {
     if (!view) {
       return;
     }
-    return this.viewMetaGet(view.mode);
+    // A view of a type this client does not know is skipped, not an error.
+    return this.viewMetaFind(view.mode);
   }
 }
 

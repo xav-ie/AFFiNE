@@ -58,16 +58,26 @@ changes.
 | setting              | values                                                                                                                                     |
 | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
 | chart type           | bar (vertical, horizontal), line, area, pie, donut                                                                                         |
-| X axis (pie: slices) | any column, through a group-by config: see 2.1                                                                                             |
-| Y                    | count of rows, or an aggregate of a number column: see 2.2                                                                                 |
+| X axis (pie: slices) | one point per row (labelled by a column, default the title), or any column through a group-by config: see 2.1                            |
+| Y                    | per row: a number column's value; grouped: count of rows or an aggregate of a number column: see 2.2                                       |
 | series / stack by    | optional second group-by column (bar, line, area); bar can be stacked or side by side; pie has none                                        |
-| X order              | by X key (dates, numbers: ascending; selects: option order), by value (desc or asc), or by view sort (first appearance in the sorted rows) |
+| X order              | by X key (dates, numbers: ascending; selects: option order; labels: natural string order), by value (desc or asc), or by view sort         |
 | hide empty           | drop the "No value" bucket                                                                                                                 |
 | top N                | keep the N largest categories, fold the rest into "Other" (default 20 for text X)                                                          |
 | cumulative           | line and area only: running total along X                                                                                                  |
 | labels and legend    | data labels on or off; legend on or off                                                                                                    |
 
-### 2.1 X and series: reuse group-by
+### 2.1 X and series
+
+Two X modes:
+
+- **Per row** (`x: { mode: 'rows', labelColumnId }`): one point per row in view
+  order, labelled by a column's string value (title by default). This is
+  Notion's `results_reducer` chart, the one the club uses (section 6). No
+  bucketing, no series; Y is a number column's own value.
+- **Grouped** (`x: { mode: 'group', groupBy }`): bucketed as below.
+
+Grouped X and series reuse group-by.
 
 X is stored as the existing `GroupBy` shape (`core/common/types.ts`:
 `{ type: 'groupBy', columnId, name, hideEmpty }`) and bucketed with the group-by
@@ -91,9 +101,10 @@ date granularities.
 Missing buckets (months with no rows) are filled between the first and last
 date key for bar, line and area, so a time axis has no gaps.
 
-### 2.2 Y: aggregates
+### 2.2 Y: values and aggregates
 
-`{ fn: 'count' }` or `{ fn, columnId }` with `fn` one of `sum`, `average`,
+Per row X: `{ fn: 'value', columnId }`, the row's number (empty cells are
+skipped, or drawn as gaps with "Hide empty" off). Grouped X: `{ fn: 'count' }` or `{ fn, columnId }` with `fn` one of `sum`, `average`,
 `median`, `min`, `max`, `count_values`, `count_unique`. Allowed columns are
 those whose `jsonValue` type unifies with `t.number` (`property.dataType$`), so
 number columns, number rollups and number formulas qualify automatically.
@@ -130,8 +141,13 @@ type ChartViewData = BasicViewDataType & {
   sort?: Sort;
   chart: {
     type: "bar" | "bar-horizontal" | "line" | "area" | "pie" | "donut";
-    x: GroupBy | null;
-    y: { fn: "count" } | { fn: AggregateFn; columnId: string };
+    x:
+      | { mode: "rows"; labelColumnId: string }
+      | { mode: "group"; groupBy: GroupBy }
+      | null;
+    y:
+      | { fn: "count" }
+      | { fn: "value" | AggregateFn; columnId: string };
     series: GroupBy | null;
     stacked: boolean;
     order: "key" | "value-desc" | "value-asc" | "view";
@@ -212,29 +228,67 @@ Limits:
 
 ## 6. The club's three Notion charts
 
-The definitions come from the Notion collection views on Events / Meetups
-(chart views in the `/api/v3` `collection_view` records: `format.chart_config`
-or equivalent). Each maps as:
+Source: the Notion collection views on Events / Meetups, read through `/api/v3`
+by the migration agent. All three share one setup and differ only in Y and in
+X order:
 
-| Notion setting                                         | chart view setting                                        |
-| ------------------------------------------------------ | --------------------------------------------------------- |
-| chart type (vertical bar, horizontal bar, line, donut) | `type`                                                    |
-| X axis property and its date grouping                  | `x = { columnId, name: 'date-month' }` etc.               |
-| Y axis: count or sum/average of a property             | `y = { fn: 'count' }` or `{ fn, columnId }`               |
-| group by (stacked)                                     | `series`, `stacked: true`                                 |
-| sort and "omit zero values"                            | `order`, `hideEmpty`                                      |
-| cumulative                                             | `cumulative`                                              |
-| the view's filter                                      | `filter` (relative dates map to the relative date filter) |
-
-Concrete rows for each of the three charts are filled in from the
-notion-to-affine dump (see 6.1); the migration writes each as a new `x-chart`
-view on the Events database with `viewDataAdd`.
+| Notion (`/api/v3`) | chart view setting |
+| --- | --- |
+| `chart_config.type` "line", `dataConfig.type` "results_reducer" | `type: 'line'`, `x.mode: 'rows'` |
+| `nameProperty` "title" | `x.labelColumnId`: the title column |
+| Y: one number property's raw value | `y: { fn: 'value', columnId }` |
+| no group or stack property | `series: null` |
+| `axisCumulative` false, `axisHideEmptyGroups` false | `cumulative: false`, `hideEmpty: false` |
+| `mainSort` "results-advanced" | `order: 'view'` |
+| `mainSort` "x-ascending" | `order: 'key'` (natural order of the label) |
+| `query2.sort` Date ascending | `sort`: Date ascending |
+| filter: Form Status is "Accepted" | `filter`: the select column (statuses were imported as select) `is` the "Accepted" option id |
+| filter: Date within the past 10 years (`date_is_relative_to` year, 10, past) | `filter`: `x-date-after-relative` with `{ kind: 'days', direction: 'past', count: 3653 }`, see note |
 
 ### 6.1 Definitions
 
-Pending: requested from the notion-to-affine agent (read only `/api/v3`); this
-section gets one table per chart with the Notion values and the resulting
-`ChartViewData` once it answers.
+| chart | Y column (Notion id) | order |
+| --- | --- | --- |
+| Historical - Attendees | Attendees (`BN}C`) | `view` (Date ascending) |
+| Historical - EventBrite | RSVPs (`uuzN`) | `key` (event names start with `YYYY-MM`, so chronological) |
+| Historical - Meetup | Meetup.com RSVPs (`` ivf` ``) | `key` |
+
+Resulting view data for the first one (ids are looked up by column name at
+migration time):
+
+```ts
+{
+  mode: "x-chart",
+  name: "Historical - Attendees",
+  filter: { type: "group", op: "and", conditions: [
+    /* Form Status is Accepted */, /* Date within the past 10 years */
+  ] },
+  sort: { /* Date ascending */ },
+  chart: {
+    type: "line",
+    x: { mode: "rows", labelColumnId: TITLE },
+    y: { fn: "value", columnId: ATTENDEES },
+    series: null, stacked: false, order: "view",
+    hideEmpty: false, topN: null, cumulative: false, labels: false, legend: false,
+  },
+}
+```
+
+The other two differ only in `name`, `y.columnId` and `order: "key"`.
+
+Note on "past 10 years": the relative date filter on the branch has `period`
+(a calendar unit shifted by an offset) and `days` (N days back), not "N years
+back from today". 3653 days matches to within a day. Exact parity is a ten line
+change: let the `days` variant take a `unit` (`day | week | month | year`) and
+shift with the matching `date-fns` `add*`. Decision C4.
+
+Where they go: the migration turned the Notion charts into an embed of the
+Events / Meetups page inside "Regular Meeting: July 3rd, 2026", and the
+"Historical" table view already carries the same filter. The migration adds the
+three chart views to the Events database itself, copying `filter` and `sort`
+from the Historical table view (so the two can never drift at creation), with
+`viewDataAdd`. The embed in the meeting page shows whichever view is current in
+the embedded database, so it can be pointed at a chart view afterwards.
 
 ## 7. Patch surface
 
@@ -270,6 +324,8 @@ plus `DatabaseBlockDataSource.externalViews.value = [chartViewMeta]` in
 Unit (vitest; `data.ts` is pure; the view tests use the relation tests'
 `fixture.ts` with `TestWorkspace`):
 
+- per row mode: one point per visible row, label order and view order, empty
+  Y values;
 - date bucketing by day, both week starts, month and year, with gap fill;
 - multi-select and relation X: a row counted in every bucket it has;
 - each `fn` against hand computed numbers; formula and rollup Y columns;
@@ -289,6 +345,37 @@ back keeps filters.
 - C1: protect against a future rollback by tolerating unknown views in the
   patch plus a cleanup snippet (recommended), or encode charts as table views.
 - C2: chart types in scope: bar, horizontal bar, line, area, pie, donut
-  (recommended), or the three the club uses only.
+  (recommended), or line only, the one type the club's charts use.
 - C3: clicking a bar or slice: nothing in the first version (recommended), or a
   popover listing the rows in that bucket (about 150 more lines).
+- C4: "within the past N years" as an exact relative date filter (ten lines on
+  the relative date schema, recommended) or 3653 days.
+
+## Appendix: removing chart views before a rollback
+
+A stock bundle throws on any database that has an `x-chart` view. Before
+serving a stock bundle again, open the workspace in the patched bundle,
+signed in, and run this in the browser console. It loads every doc,
+drops the chart views from each database block and waits for the change to
+sync. The rows, columns and other views are untouched.
+
+```js
+const ws = window.currentWorkspace;
+let removed = 0;
+for (const doc of ws.docCollection.docs.values()) {
+  doc.load();
+  await ws.engine.doc.waitForDocLoaded(doc.id);
+  const store = doc.getStore({ id: "x-chart-cleanup" });
+  for (const model of store.getModelsByFlavour("affine:database")) {
+    const views = model.props.views;
+    const kept = views.filter((view) => view.mode !== "x-chart");
+    if (kept.length === views.length) continue;
+    store.transact(() => {
+      model.props.views = kept;
+    });
+    removed += views.length - kept.length;
+  }
+}
+await ws.engine.doc.waitForSynced();
+console.log(`Removed ${removed} chart views`);
+```

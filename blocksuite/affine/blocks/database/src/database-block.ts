@@ -322,6 +322,11 @@ export class DatabaseBlockComponent extends CaptionedBlockComponent<DatabaseBloc
       widgetPresets.tools.viewOptions,
       widgetPresets.tools.tableAddRow,
     ],
+    'x-chart': [
+      widgetPresets.tools.filter,
+      widgetPresets.tools.sort,
+      widgetPresets.tools.viewOptions,
+    ],
   });
 
   private readonly viewSelection$ = computed(() => {

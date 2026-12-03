@@ -21,12 +21,14 @@ import {
 } from '../../database-block/relation-runtime/loader';
 import { getRowTemplateService } from '../../database-block/row-templates';
 import { createRowTemplateMenu } from '../../database-block/row-templates/menu';
+import { chartViewMeta } from '../../database-block/views/chart/view';
 
 export function patchDatabaseBlockConfigService(
   framework?: FrameworkProvider
 ): ExtensionType {
   //TODO use service
   DatabaseBlockDataSource.externalProperties.value = propertiesPresets;
+  DatabaseBlockDataSource.externalViews.value = [chartViewMeta];
   return {
     setup: di => {
       groupByConfigList.forEach(config => {

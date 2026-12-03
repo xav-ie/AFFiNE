@@ -7,6 +7,7 @@ export * from './group-by';
 export * from './logical/index.js';
 export * from './property/index.js';
 export * from './row-template.js';
+export * from './sort/manager.js';
 export type { DataViewSelection } from './types.js';
 export * from './types.js';
 export * from './utils/index.js';
