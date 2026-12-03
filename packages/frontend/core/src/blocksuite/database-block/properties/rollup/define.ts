@@ -95,7 +95,7 @@ export function relationTarget(
   return;
 }
 
-function relatedRows(
+export function relatedRows(
   dataSource: DatabaseBlockDataSource,
   relationPropertyId: string,
   rowId: string
@@ -186,6 +186,15 @@ function targetValue(
         );
       }
       return result.value;
+    }
+    case 'x-formula': {
+      const result = value as
+        | { type: 'error'; message: string }
+        | { type: string; value: RowValue };
+      if (result.type === 'error' && 'message' in result) {
+        return { error: result.message };
+      }
+      return 'value' in result ? result.value : null;
     }
     default: {
       const meta = type ? dataSource.propertyMetaGet(type) : undefined;

@@ -9,6 +9,8 @@ import {
 import { untracked } from '@preact/signals-core';
 import { html } from 'lit';
 
+import { propertyFormulaType } from '../formula/define';
+import type { FormulaType } from '../formula/types';
 import {
   ROLLUP_FNS,
   type RollupFn,
@@ -30,30 +32,15 @@ export function setRollupData(
   });
 }
 
-/** The function groups that make sense for a target property type. */
-export function groupsFor(
-  targetType: string | undefined,
-  targetResult: string | undefined
-): Set<RollupGroup> {
+/**
+ * The function groups that make sense for a target property, by the type it
+ * reads as in formulas.
+ */
+export function groupsFor(type: FormulaType | undefined): Set<RollupGroup> {
   const groups = new Set<RollupGroup>(['show', 'count', 'percent']);
-  if (
-    targetType === 'number' ||
-    targetType === 'progress' ||
-    (targetType === 'x-rollup' &&
-      (targetResult === 'number' || targetResult === 'percent'))
-  ) {
-    groups.add('number');
-  }
-  if (
-    targetType === 'date' ||
-    targetType === 'created-time' ||
-    (targetType === 'x-rollup' && targetResult === 'date')
-  ) {
-    groups.add('date');
-  }
-  if (targetType === 'checkbox') {
-    groups.add('checkbox');
-  }
+  if (type === 'number') groups.add('number');
+  if (type === 'date') groups.add('date');
+  if (type === 'boolean') groups.add('checkbox');
   return groups;
 }
 
@@ -90,22 +77,13 @@ export const rollupMenu = (property: Property): MenuConfig[] => {
         : [];
     const targetType =
       target?.status === 'ready' && data.targetPropertyId
-        ? target.dataSource.propertyTypeGet(data.targetPropertyId)
-        : undefined;
-    const targetResult =
-      target?.status === 'ready' &&
-      data.targetPropertyId &&
-      targetType === 'x-rollup'
-        ? rollupFunctions[
-            rollupData(target.dataSource.propertyDataGet(data.targetPropertyId))
-              .fn
-          ].result
+        ? propertyFormulaType(target.dataSource, data.targetPropertyId)
         : undefined;
     return {
       data,
       relations,
       targets,
-      groups: groupsFor(targetType, targetResult),
+      groups: groupsFor(targetType),
     };
   });
   const nameOf = (list: { id: string; name: string }[], id: string | null) =>

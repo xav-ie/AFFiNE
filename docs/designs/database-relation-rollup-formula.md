@@ -66,7 +66,7 @@ All four type ids carry an `x-` prefix (decision point D1) so a future upstream
 | `x-relation` | `string[]` of target row ids (`Y.Array<string>`) | `{ target: { docId, databaseId } \| null, mirrorPropertyId: string \| null, limit: 'many' \| 'one' }` |
 | `x-relation-mirror` | nothing | `{ source: { docId, databaseId, propertyId } }` |
 | `x-rollup` | nothing | `{ relationPropertyId, targetPropertyId, fn, format? }` |
-| `x-formula` | nothing | `{ expression: string }` (canonical form, see 3.1) |
+| `x-formula` | nothing | `{ expression: string, format?: 'number' \| 'percent' }` (canonical form, see 3.1; `format` only changes how a number shows) |
 
 `target.docId` plus `target.databaseId` (the database block id) identify the
 target database anywhere in the workspace. When the target is in the same doc,
@@ -277,8 +277,8 @@ What a reference evaluates to:
 | title, rich-text, text, link | string |
 | select | option label string |
 | multi-select, member | list of strings |
-| x-relation, x-relation-mirror | list of row titles |
-| x-rollup | its own result (number, date or list) |
+| x-relation, x-relation-mirror | list of linked rows: each reads as its title, and `current.prop("X")` (in `map`, `filter`, ...) reads its property X |
+| x-rollup | its own result (number, date or list); a show original or unique rollup of a relation is that relation's linked rows |
 | x-formula | its own result |
 
 ### 3.2 Parser choice
@@ -656,6 +656,43 @@ registered), one database at a time, idempotent:
 
 Undo is per store, so do this on a copy of the workspace first or after a
 Postgres dump (decision point D5).
+
+### 6.5 The club's formulas and rollups, and two corrections
+
+Read from Notion on 2026-12-03 (formula v2 code, property references matched
+by id, since some tokens carry stale names). Each converts as below; the
+Phase 3 tests (`formula/__tests__/club.spec.ts`) check every one against
+Notion's exported results.
+
+Formulas (`x-formula`):
+
+| database | column | expression | notes |
+|---|---|---|---|
+| Events / Meetups | Showing Up | `divide(round(multiply(divide(prop("Attendees"), prop("RSVPs") + prop("Meetup.com RSVPs")), 100)), 100)` | format `percent`; Notion's token says "Registrations" for RSVPs; an empty number adds as 0 next to a number, and with every input empty Showing Up and Summary are empty (Notion's empties propagate through `*`, `round` and text `+`) |
+| Events / Meetups | Summary | `round(prop("Showing Up") * 100) + "% (" + prop("Attendees") + " out of " + (prop("RSVPs") + prop("Meetup.com RSVPs")) + ")"` | |
+| Talks | Date | `prop("🎫 Event").map(current.prop("Date")).sort().first()` | result type date |
+| Speakers | Last Spoke | corrected, see 1 below | Notion's token says "Events" for Event(s) |
+| Speakers | Status Formula | `if(equal(first(prop("Status")), "Potential"), "a1-" + first(prop("Status")), if(includes(["Declined", "Dropped"], first(prop("Status"))), "z2" + first(prop("Status")), first(prop("Status"))))` | unchanged; works once Status is corrected, see 2 below |
+
+Rollups (`x-rollup`, all `show_original`):
+
+| database | column | relation | target property |
+|---|---|---|---|
+| Events / Meetups | Speakers | Talks (mirror of Talks' 🎫 Event) | 👪 Speaker(s) |
+| Speakers | Event(s) | Talk(s) (mirror of Talks' 👪 Speaker(s)) | 🎫 Event |
+| Speakers | Status | Talk(s) | corrected, see 2 below |
+| Meeting Notes | Event RSVP Rate | 🎫 Event | Summary |
+| Sponsorships | Received | Tracked Income | Amount |
+
+Two Notion bugs are fixed in the conversion; Notion itself stays as it is:
+
+1. **Speakers, Last Spoke** took the earliest event (`.sort().first()`). It
+   converts to the latest dated event:
+   `prop("Event(s)").map(current.prop("Date")).filter(!empty(current)).sort().last()`.
+   The `filter` drops events without a date, which `sort()` places last.
+2. **Speakers, Status** rolled up the talks' Title, so Status Formula's
+   Potential, Declined and Dropped branches never fired. It converts to
+   `{ relationPropertyId: <Talk(s)>, targetPropertyId: <Talks' Status>, fn: 'show_original' }`.
 
 ## 7. Phasing and test plan
 

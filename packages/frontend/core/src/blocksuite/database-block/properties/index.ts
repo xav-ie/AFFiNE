@@ -2,6 +2,7 @@ import type { PropertyMetaConfig } from '@blocksuite/affine/blocks/database';
 
 import { createdByPropertyConfig } from './created-by/view';
 import { filePropertyConfig } from './file/view';
+import { formulaPropertyConfig } from './formula/view';
 import { memberPropertyConfig } from './member/view';
 import {
   relationMirrorPropertyConfig,
@@ -16,4 +17,5 @@ export const propertiesPresets: PropertyMetaConfig<string, any, any, any>[] = [
   relationPropertyConfig,
   relationMirrorPropertyConfig,
   rollupPropertyConfig,
+  formulaPropertyConfig,
 ];
