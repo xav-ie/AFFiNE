@@ -26,6 +26,26 @@ export const firstFilterByRef = (
     args: [],
   };
 };
+/**
+ * The condition with `name` as its function. Arguments the new function
+ * cannot take (an absolute date given to a relative filter, or the other way
+ * round) are dropped from the first mismatch on, so the condition waits for a
+ * new value instead of evaluating or printing one of the wrong type.
+ */
+export const changeFilterFunction = (
+  filter: SingleFilter,
+  name: string
+): SingleFilter => {
+  const argTypes = filterMatcher.getFilterByName(name)?.args ?? [];
+  const mismatch = filter.args.findIndex(
+    (arg, i) => !argTypes[i]?.valueValidate(arg.value)
+  );
+  return {
+    ...filter,
+    function: name,
+    args: mismatch === -1 ? filter.args : filter.args.slice(0, mismatch),
+  };
+};
 export const firstFilter = (vars: Variable[]): SingleFilter => {
   const variable = vars[0];
   if (!variable) {

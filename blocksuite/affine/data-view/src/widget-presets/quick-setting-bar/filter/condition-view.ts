@@ -22,6 +22,7 @@ import type { Variable } from '../../../core/expression/types.js';
 import { filterMatcher } from '../../../core/filter/filter-fn/matcher.js';
 import { literalItemsMatcher } from '../../../core/filter/literal/index.js';
 import type { Filter, SingleFilter } from '../../../core/filter/types.js';
+import { changeFilterFunction } from '../../../core/filter/utils.js';
 import {
   renderUniLit,
   t,
@@ -223,10 +224,7 @@ export class FilterConditionView extends SignalWatcher(ShadowlessElement) {
         name: v.label,
         isSelected: selected,
         select: () => {
-          this.setFilter({
-            ...filter,
-            function: v.name,
-          });
+          this.setFilter(changeFilterFunction(filter, v.name));
           onSelect?.();
           this.popConditionEdit(target);
         },
@@ -253,9 +251,8 @@ export class FilterConditionView extends SignalWatcher(ShadowlessElement) {
       return;
     }
     const argDataList = argValues.map((v, i) => {
-      if (v == null) return undefined;
       const argType = type.args[i + 1];
-      if (!argType) return undefined;
+      if (v == null || !argType?.valueValidate(v)) return undefined;
       return { value: v, type: argType };
     });
     const valueString = data.shortString?.(...argDataList) ?? '';
