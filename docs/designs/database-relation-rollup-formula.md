@@ -852,3 +852,30 @@ The range is computed from `Date.now()` each time the filter is evaluated,
 which happens whenever the view's rows or filter change or the view is
 opened. A view left open across midnight keeps the previous day's range
 until one of those happens.
+
+## 11. Member filters
+
+Stock data-view offers a Members column (`array<user>`) only "is empty" and
+"is not empty": the tag functions need `array<tag>`. Two generic functions in
+`data-view/src/core/filter/filter-fn/member.ts` add person filters:
+
+| function | label | true when the row's members |
+|---|---|---|
+| `x-member-contains-one-of` | Contains one of | include any listed member |
+| `x-member-does-not-contain-one-of` | Does not contain one of | include none of them |
+
+The value is a list of user ids and `{ $var: 'me' }`. "Me" resolves to the
+signed in user each time the filter runs (`currentUserId$`, which the app keeps
+on the auth session), so one "My tasks" view shows each person their own
+rows; signed out, "Me" matches no one. An empty list matches every row, as the
+tag filters do. A "Contains one of" filter gives a new row (table, kanban "+",
+calendar) its first member, "Me" resolved.
+
+The value editor lists "Me" and the workspace members from the column type's
+`UserListService` with a search box; chip labels name the members through its
+`UserService`. The filter chip checks stored values against the function's
+declared argument types, as `evalFilter` does, so "Me" shows in the label.
+
+Stock clients do not know the function names; `evalFilter` keeps every row for
+them and the chip shows only the column name, as for the relative date
+filters.

@@ -250,9 +250,14 @@ export class FilterConditionView extends SignalWatcher(ShadowlessElement) {
     if (!type || !argValues || !data) {
       return;
     }
+    // Values are checked against the function's declared argument types,
+    // as evalFilter does: a declared type can admit more than the column's
+    // own values (a member filter's "Me").
     const argDataList = argValues.map((v, i) => {
       const argType = type.args[i + 1];
-      if (v == null || !argType?.valueValidate(v)) return undefined;
+      if (v == null || !argType || !data.args[i]?.valueValidate(v)) {
+        return undefined;
+      }
       return { value: v, type: argType };
     });
     const valueString = data.shortString?.(...argDataList) ?? '';

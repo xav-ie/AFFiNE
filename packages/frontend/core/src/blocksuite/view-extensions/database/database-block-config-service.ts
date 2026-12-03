@@ -1,4 +1,6 @@
+import { AuthService } from '@affine/core/modules/cloud';
 import {
+  currentUserId$,
   DatabaseBlockDataSource,
   ExternalGroupByConfigProvider,
   RowCreateHookIdentifier,
@@ -23,6 +25,19 @@ import { getRowTemplateService } from '../../database-block/row-templates';
 import { createRowTemplateMenu } from '../../database-block/row-templates/menu';
 import { chartViewMeta } from '../../database-block/views/chart/view';
 
+const trackedFrameworks = new WeakSet<FrameworkProvider>();
+
+/** Keeps member filters' "Me" on the signed in account. */
+function trackCurrentUser(framework: FrameworkProvider) {
+  if (trackedFrameworks.has(framework)) return;
+  const auth = framework.getOptional(AuthService);
+  if (!auth) return;
+  trackedFrameworks.add(framework);
+  auth.session.account$.subscribe(account => {
+    currentUserId$.value = account?.id;
+  });
+}
+
 export function patchDatabaseBlockConfigService(
   framework?: FrameworkProvider
 ): ExtensionType {
@@ -37,6 +52,7 @@ export function patchDatabaseBlockConfigService(
       const source = createWorkspaceCalendarExternalSource(framework);
       di.addValue(CalendarExternalSourceProvider(source.id), source);
       if (framework) {
+        trackCurrentUser(framework);
         di.addValue(
           RelationDocLoaderIdentifier,
           createRelationDocLoader(framework)

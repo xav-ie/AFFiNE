@@ -4,6 +4,7 @@ import { CheckBoxCheckSolidIcon, CheckBoxUnIcon } from '@blocksuite/icons/lit';
 import { html } from 'lit';
 
 import { t } from '../../logical/type-presets.js';
+import { isMe, ME, memberName, type MemberRef } from '../filter-fn/member.js';
 import {
   isSameRelativeDate,
   parseRelativeCount,
@@ -117,6 +118,65 @@ export const allLiteralConfig: LiteralItemsConfig[] = [
             }
             onChange(number);
           },
+        }),
+      ];
+    },
+  }),
+  createLiteral({
+    type: t.array.instance(t.user.instance()),
+    getItems: (type, value, onChange) => {
+      const users = type.element.data?.userListService;
+      users?.search('');
+      const current = () => (value.value ?? []) as MemberRef[];
+      const same = (a: MemberRef, b: MemberRef) =>
+        a === b || (isMe(a) && isMe(b));
+      const member = (ref: MemberRef, name: string) => {
+        const selected = current().some(item => same(item, ref));
+        return menu.action({
+          name,
+          prefix: selected
+            ? CheckBoxCheckSolidIcon({ style: `color:#1E96EB` })
+            : CheckBoxUnIcon(),
+          select: () => {
+            const list = current();
+            onChange(
+              (selected
+                ? list.filter(item => !same(item, ref))
+                : [...list, ref]) as string[]
+            );
+            return false;
+          },
+        });
+      };
+      return [
+        menu.input({
+          placeholder: 'Search members',
+          disableAutoFocus: true,
+          onChange: text => users?.search(text),
+        }),
+        menu.dynamic(() => {
+          const listed = users?.users$.value ?? [];
+          const listedIds = new Set(listed.map(user => user.id));
+          // Picked members the current search does not list stay visible.
+          const others = current().filter(
+            (ref): ref is string =>
+              typeof ref === 'string' && !listedIds.has(ref)
+          );
+          return [
+            menu.group({
+              items: [
+                member(ME, 'Me'),
+                ...others.map(id => member(id, memberName(type.element, id))),
+                ...listed.map(user =>
+                  member(
+                    user.id,
+                    ('name' in user && user.name) ||
+                      memberName(type.element, user.id)
+                  )
+                ),
+              ],
+            }),
+          ];
         }),
       ];
     },

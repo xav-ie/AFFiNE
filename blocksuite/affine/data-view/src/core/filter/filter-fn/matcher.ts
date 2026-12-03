@@ -5,6 +5,7 @@ import { typeSystem } from '../../logical/type-system.js';
 import { booleanFilter } from './boolean.js';
 import type { FilterConfig } from './create.js';
 import { dateFilter } from './date.js';
+import { memberFilter } from './member.js';
 import { multiTagFilter } from './multi-tag.js';
 import { numberFilter } from './number.js';
 import { stringFilter } from './string.js';
@@ -13,6 +14,7 @@ import { unknownFilter } from './unknown.js';
 
 const allFilter = [
   ...dateFilter,
+  ...memberFilter,
   ...multiTagFilter,
   ...numberFilter,
   ...stringFilter,
