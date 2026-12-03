@@ -9,6 +9,7 @@ import { styleMap } from 'lit/directives/style-map.js';
 
 import { selectOptionColors } from '../../component/tags/colors.js';
 import type { SelectTag } from '../../logical/index.js';
+import { t } from '../../logical/type-presets.js';
 import { BaseGroup } from './base.js';
 
 export class SelectGroupView extends BaseGroup<
@@ -43,7 +44,7 @@ export class SelectGroupView extends BaseGroup<
   `;
 
   private readonly _click = (e: MouseEvent) => {
-    if (this.readonly) {
+    if (this.readonly || !this.data.options) {
       return;
     }
     e.stopPropagation();
@@ -77,8 +78,15 @@ export class SelectGroupView extends BaseGroup<
     });
   };
 
+  /**
+   * Options come from the column data, which the header menu edits, or else
+   * from the column type, for columns whose options are not stored.
+   */
   get tag() {
-    return this.data.options?.find(v => v.id === this.value);
+    const type = t.array.is(this.type) ? this.type.element : this.type;
+    const options =
+      this.data.options ?? (t.tag.is(type) ? type.data : undefined);
+    return options?.find(v => v.id === this.value);
   }
 
   protected override render(): unknown {
@@ -96,7 +104,7 @@ export class SelectGroupView extends BaseGroup<
     });
     const classList = classMap({
       'data-view-group-title-select-view': true,
-      readonly: this.readonly,
+      readonly: this.readonly || !this.data.options,
     });
     return html` <div @click="${this._click}" class="${classList}">
       <div class="tag" style="${style}">${tag.value}</div>
