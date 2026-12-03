@@ -58,6 +58,7 @@ export const typeConfig = (property: Property) => {
           ],
         },
       }),
+      ...(property.meta$.value?.renderer.menu?.(property) ?? []),
     ],
   });
 };

@@ -185,6 +185,10 @@ export class DatabaseBlockDataSource extends DataSourceBase {
     return this._model.store;
   }
 
+  get model() {
+    return this._model;
+  }
+
   allPropertyMetas$ = computed<PropertyMetaConfig<any, any, any, any>[]>(() => {
     return DatabaseBlockDataSource.propertiesList.value;
   });
@@ -250,6 +254,8 @@ export class DatabaseBlockDataSource extends DataSourceBase {
         setValue(newValue);
       });
     updateFn({
+      rowId,
+      propertyId,
       value: old,
       data: this.propertyDataGet(propertyId),
       dataSource: this,
@@ -279,6 +285,15 @@ export class DatabaseBlockDataSource extends DataSourceBase {
     const meta = this.propertyMetaGet(type);
     if (!meta) {
       return;
+    }
+    const compute = meta.config.rawValue.compute;
+    if (compute) {
+      return compute({
+        rowId,
+        propertyId,
+        data: this.propertyDataGet(propertyId),
+        dataSource: this,
+      });
     }
     const rawValue =
       getCell(this._model, rowId, propertyId)?.value ??

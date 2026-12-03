@@ -27,7 +27,11 @@ export type PropertyConfig<Data, RawValue = unknown, JsonValue = unknown> = {
   rawValue: {
     schema: ZodType<RawValue>;
     default: () => RawValue;
-    toString: (config: { value: RawValue; data: Data }) => string;
+    toString: (config: {
+      value: RawValue;
+      data: Data;
+      dataSource?: DataSource;
+    }) => string;
     fromString: (
       config: WithCommonPropertyConfig<{
         value: string;
@@ -51,12 +55,21 @@ export type PropertyConfig<Data, RawValue = unknown, JsonValue = unknown> = {
     ) => RawValue | undefined;
     setValue?: (
       config: WithCommonPropertyConfig<{
+        rowId?: string;
+        propertyId?: string;
         data: Data;
         value: RawValue;
         newValue: RawValue;
         setValue: (value: RawValue) => void;
       }>
     ) => void;
+    compute?: (
+      config: WithCommonPropertyConfig<{
+        rowId: string;
+        propertyId: string;
+        data: Data;
+      }>
+    ) => RawValue;
     onUpdate?: (
       config: WithCommonPropertyConfig<{
         value: RawValue;
