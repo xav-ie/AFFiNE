@@ -255,6 +255,28 @@ describe('x-formula', () => {
     });
   });
 
+  test('a cycle message names every column on the path', () => {
+    const workspace = createWorkspace();
+    const a = createDatabase(workspace, 'a', ['A1']);
+    const circ2 = addFormula(a, '1', 'Circ2');
+    addFormula(a, 'prop("Circ2") + 1', 'Circ1');
+    expect(prepareExpression(a.ds, circ2, 'prop("Circ1")')).toMatchObject({
+      ok: false,
+      message: 'Circular reference: Circ2 → Circ1 → Circ2',
+    });
+  });
+
+  test('footer numbers of a percent formula use its format', () => {
+    const formatNumber = formulaPropertyConfig.config.jsonValue.formatNumber!;
+    expect(
+      formatNumber({
+        value: 0.66,
+        data: { expression: '', format: 'percent' } as never,
+      })
+    ).toBe('66%');
+    expect(formatNumber({ value: 1.5, data: { expression: '' } })).toBe('1.5');
+  });
+
   test('a cycle through a rollup of a self relation is rejected at save', () => {
     const workspace = createWorkspace();
     const a = createDatabase(workspace, 'a', ['A1', 'A2']);

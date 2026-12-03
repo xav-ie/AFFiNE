@@ -15,6 +15,7 @@ import {
   type DatabaseEntry,
   storeDatabases,
 } from '../../relation-runtime/catalog';
+import { settingsSubMenu, settingsToggle } from '../menu-items';
 import { type RelationData, relationData, resolveTarget } from './define';
 import { mirrorData } from './mirror-define';
 import { UNTITLED } from './titles';
@@ -226,8 +227,7 @@ export const relationMenu = (property: Property): MenuConfig[] => {
       }))
     : 'None';
   const items: MenuConfig[] = [
-    menu.subMenu({
-      openOnHover: false,
+    settingsSubMenu({
       name: 'Related to',
       postfix: html`<div
         style="color: var(--affine-text-secondary-color);font-size: 14px;"
@@ -255,11 +255,11 @@ export const relationMenu = (property: Property): MenuConfig[] => {
   ];
   if (target?.status === 'ready') {
     items.push(
-      menu.action({
+      settingsToggle({
         name: 'Show on target',
-        isSelected: data.mirrorPropertyId != null,
-        select: () => {
-          if (data.mirrorPropertyId == null) {
+        read: () => dataOf(dataSource, propertyId).mirrorPropertyId != null,
+        write: on => {
+          if (on) {
             showOnTarget(dataSource, propertyId);
           } else {
             removeFromTarget(dataSource, propertyId);
@@ -279,11 +279,11 @@ export const relationMenu = (property: Property): MenuConfig[] => {
     );
   }
   items.push(
-    menu.action({
+    settingsToggle({
       name: 'Limit to one row',
-      isSelected: data.limit === 'one',
-      select: () => {
-        setLimit(dataSource, propertyId, data.limit === 'one' ? 'many' : 'one');
+      read: () => dataOf(dataSource, propertyId).limit === 'one',
+      write: on => {
+        setLimit(dataSource, propertyId, on ? 'one' : 'many');
       },
     })
   );

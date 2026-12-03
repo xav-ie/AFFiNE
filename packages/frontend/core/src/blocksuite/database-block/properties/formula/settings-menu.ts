@@ -4,43 +4,27 @@ import {
   DatabaseBlockDataSource,
   type Property,
 } from '@blocksuite/affine/blocks/database';
-import {
-  menu,
-  type MenuConfig,
-} from '@blocksuite/affine/components/context-menu';
-import { untracked } from '@preact/signals-core';
+import type { MenuConfig } from '@blocksuite/affine/components/context-menu';
 import { html } from 'lit';
 
-import { displayExpression, formulaData } from './define';
+import { settingsSubMenu, settingsToggle } from '../menu-items';
+import { formulaData } from './define';
 
-const PREVIEW_LENGTH = 24;
-
-/** The Formula submenu: an editor for the column's expression. */
+/** The Formula editor submenu and the percent display option. */
 export const formulaMenu = (property: Property): MenuConfig[] => {
   const dataSource = property.view.manager.dataSource;
   if (!(dataSource instanceof DatabaseBlockDataSource)) {
     return [];
   }
   const propertyId = property.id;
-  const preview = untracked(() =>
-    displayExpression(dataSource, formulaData(property.data$.value).expression)
-  );
-  const data = untracked(() => formulaData(property.data$.value));
+  const current = () => formulaData(dataSource.propertyDataGet(propertyId));
   return [
-    menu.subMenu({
+    settingsSubMenu({
       name: 'Formula',
-      openOnHover: false,
-      postfix: html`<div
-        style="color: var(--affine-text-secondary-color);font-size: 14px;max-width: 160px;overflow: hidden;text-overflow: ellipsis;white-space: nowrap;"
-      >
-        ${
-          preview
-            ? preview.length > PREVIEW_LENGTH
-              ? `${preview.slice(0, PREVIEW_LENGTH)}…`
-              : preview
-            : 'Empty'
-        }
-      </div>`,
+      postfix: html`<x-formula-preview
+        .dataSource=${dataSource}
+        .propertyId=${propertyId}
+      ></x-formula-preview>`,
       options: {
         title: { text: 'Formula' },
         items: [
@@ -52,13 +36,13 @@ export const formulaMenu = (property: Property): MenuConfig[] => {
         ],
       },
     }),
-    menu.action({
+    settingsToggle({
       name: 'Show as percent',
-      isSelected: data.format === 'percent',
-      select: () => {
+      read: () => current().format === 'percent',
+      write: on => {
         dataSource.propertyDataSet(propertyId, {
-          ...data,
-          format: data.format === 'percent' ? 'number' : 'percent',
+          ...current(),
+          format: on ? 'percent' : 'number',
         });
       },
     }),

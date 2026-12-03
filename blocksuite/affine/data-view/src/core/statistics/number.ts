@@ -9,14 +9,15 @@ export const numberStatsFunctions: StatisticsConfig[] = [
     type: 'sum',
     displayName: 'Sum',
     dataType: t.number.instance(),
-    impl: data => {
+    impl: (data, info) => {
       const numbers = withoutNull(data);
       if (numbers.length === 0) {
         return 'None';
       }
-      return parseFloat(
-        numbers.reduce((a, b) => a + b, 0).toFixed(2)
-      ).toString();
+      return show(
+        parseFloat(numbers.reduce((a, b) => a + b, 0).toFixed(2)),
+        info
+      );
     },
   }),
   createStatisticConfig({
@@ -25,14 +26,17 @@ export const numberStatsFunctions: StatisticsConfig[] = [
     displayName: 'Average',
     type: 'average',
     dataType: t.number.instance(),
-    impl: data => {
+    impl: (data, info) => {
       const numbers = withoutNull(data);
       if (numbers.length === 0) {
         return 'None';
       }
-      return parseFloat(
-        (numbers.reduce((a, b) => a + b, 0) / numbers.length).toFixed(2)
-      ).toString();
+      return show(
+        parseFloat(
+          (numbers.reduce((a, b) => a + b, 0) / numbers.length).toFixed(2)
+        ),
+        info
+      );
     },
   }),
   createStatisticConfig({
@@ -41,7 +45,7 @@ export const numberStatsFunctions: StatisticsConfig[] = [
     displayName: 'Median',
     type: 'median',
     dataType: t.number.instance(),
-    impl: data => {
+    impl: (data, info) => {
       const arr = withoutNull(data).sort((a, b) => a - b);
       let result: number | undefined = undefined;
       if (arr.length % 2 === 1) {
@@ -53,7 +57,7 @@ export const numberStatsFunctions: StatisticsConfig[] = [
         if (a == null || b == null) return 'None';
         result = parseFloat(((a + b) / 2).toFixed(2));
       }
-      return result?.toString() ?? 'None';
+      return result == null ? 'None' : show(result, info);
     },
   }),
   createStatisticConfig({
@@ -62,7 +66,7 @@ export const numberStatsFunctions: StatisticsConfig[] = [
     displayName: 'Min',
     type: 'min',
     dataType: t.number.instance(),
-    impl: data => {
+    impl: (data, info) => {
       let min: number | null = null;
       for (const num of data) {
         if (num != null) {
@@ -73,7 +77,7 @@ export const numberStatsFunctions: StatisticsConfig[] = [
           }
         }
       }
-      return min?.toString() ?? 'None';
+      return min == null ? 'None' : show(min, info);
     },
   }),
   createStatisticConfig({
@@ -82,7 +86,7 @@ export const numberStatsFunctions: StatisticsConfig[] = [
     displayName: 'Max',
     type: 'max',
     dataType: t.number.instance(),
-    impl: data => {
+    impl: (data, info) => {
       let max: number | null = null;
       for (const num of data) {
         if (num != null) {
@@ -93,7 +97,7 @@ export const numberStatsFunctions: StatisticsConfig[] = [
           }
         }
       }
-      return max?.toString() ?? 'None';
+      return max == null ? 'None' : show(max, info);
     },
   }),
   createStatisticConfig({
@@ -102,7 +106,7 @@ export const numberStatsFunctions: StatisticsConfig[] = [
     displayName: 'Range',
     type: 'range',
     dataType: t.number.instance(),
-    impl: data => {
+    impl: (data, info) => {
       let min: number | null = null;
       let max: number | null = null;
       for (const num of data) {
@@ -122,9 +126,19 @@ export const numberStatsFunctions: StatisticsConfig[] = [
       if (min == null || max == null) {
         return 'None';
       }
-      return parseFloat((max - min).toFixed(2)).toString();
+      return show(parseFloat((max - min).toFixed(2)), info);
     },
   }),
 ];
+/** A result in the column's own number format, when it has one. */
+const show = (
+  value: number,
+  info: Parameters<NonNullable<StatisticsConfig['impl']>>[1]
+): string =>
+  info.meta.config.jsonValue.formatNumber?.({
+    value,
+    data: info.data ?? {},
+  }) ?? value.toString();
+
 const withoutNull = (arr: readonly (number | null | undefined)[]): number[] =>
   arr.filter(v => v != null);

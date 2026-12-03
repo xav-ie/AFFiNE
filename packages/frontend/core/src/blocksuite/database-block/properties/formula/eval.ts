@@ -165,6 +165,13 @@ const eager =
   (args, evaluate) =>
     fn(args.map(arg => evaluate(arg)));
 
+/**
+ * A text function: an empty first argument gives an empty result, so empty
+ * stays empty through format() and the like, as it does through text `+`.
+ */
+const text = (fn: (values: FormulaValue[]) => FormulaValue): FormulaFunction =>
+  eager(values => (values[0] == null ? null : fn(values)));
+
 const numeric = (
   fn: (...values: number[]) => number,
   name: string
@@ -243,11 +250,14 @@ export const FUNCTIONS: Record<string, FormulaFunction> = {
   },
 
   // text
-  concat: eager(values =>
-    values.some(isList)
-      ? values.flatMap(value => expectList(value))
-      : values.map(toText).join('')
-  ),
+  concat: eager(values => {
+    if (values.some(isList)) {
+      return values.flatMap(value => expectList(value));
+    }
+    return values.some(value => value == null)
+      ? null
+      : values.map(toText).join('');
+  }),
   join: eager(([list, separator]) =>
     expectList(list)
       .map(toText)
@@ -272,37 +282,37 @@ export const FUNCTIONS: Record<string, FormulaFunction> = {
   match: eager(
     ([value, pattern]) => toText(value).match(regex(pattern, 'g')) ?? []
   ),
-  lower: eager(([value]) => toText(value).toLowerCase()),
-  upper: eager(([value]) => toText(value).toUpperCase()),
-  trim: eager(([value]) => toText(value).trim()),
-  replace: eager(([value, pattern, replacement]) =>
+  lower: text(([value]) => toText(value).toLowerCase()),
+  upper: text(([value]) => toText(value).toUpperCase()),
+  trim: text(([value]) => toText(value).trim()),
+  replace: text(([value, pattern, replacement]) =>
     toText(value).replace(regex(pattern), toText(replacement))
   ),
-  replaceAll: eager(([value, pattern, replacement]) =>
+  replaceAll: text(([value, pattern, replacement]) =>
     toText(value).replace(regex(pattern, 'g'), toText(replacement))
   ),
   split: eager(([value, separator]) =>
     toText(value).split(toText(separator ?? ''))
   ),
-  substring: eager(([value, start, end]) =>
+  substring: text(([value, start, end]) =>
     toText(value).substring(
       expectNumber(start, 'substring'),
       end == null ? undefined : expectNumber(end, 'substring')
     )
   ),
-  repeat: eager(([value, times]) =>
+  repeat: text(([value, times]) =>
     toText(value).repeat(Math.max(0, expectNumber(times, 'repeat')))
   ),
-  padStart: eager(([value, length, pad]) =>
+  padStart: text(([value, length, pad]) =>
     toText(value).padStart(expectNumber(length, 'padStart'), toText(pad ?? ' '))
   ),
-  padEnd: eager(([value, length, pad]) =>
+  padEnd: text(([value, length, pad]) =>
     toText(value).padEnd(expectNumber(length, 'padEnd'), toText(pad ?? ' '))
   ),
-  format: eager(([value]) => toText(value)),
-  link: eager(([label]) => toText(label)),
-  style: eager(([value]) => toText(value)),
-  unstyle: eager(([value]) => toText(value)),
+  format: text(([value]) => toText(value)),
+  link: text(([label]) => toText(label)),
+  style: text(([value]) => toText(value)),
+  unstyle: text(([value]) => toText(value)),
 
   // number
   add: eager(([a, b]) => plus(a, b)),
@@ -387,7 +397,7 @@ export const FUNCTIONS: Record<string, FormulaFunction> = {
   formatDate: eager(([value, pattern]) => {
     const ms = expectDate(value, 'formatDate');
     return ms == null
-      ? ''
+      ? null
       : dayjs(ms).format(
           pattern == null ? DEFAULT_DATE_FORMAT : toText(pattern)
         );

@@ -594,5 +594,7 @@ export const formulaPropertyModelConfig = formulaColumnType.modelConfig({
       value == null ||
       value === '' ||
       (Array.isArray(value) && value.length === 0),
+    formatNumber: ({ value, data }) =>
+      formulaText({ type: 'number', value }, formulaData(data)),
   },
 });

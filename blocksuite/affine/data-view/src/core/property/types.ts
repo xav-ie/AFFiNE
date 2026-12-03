@@ -90,6 +90,8 @@ export type PropertyConfig<Data, RawValue = unknown, JsonValue = unknown> = {
         value: JsonValue;
       }>
     ) => boolean;
+    /** Shows a number computed from this column's values, as in a footer. */
+    formatNumber?: (config: { value: number; data: Data }) => string;
   };
   fixed?: {
     defaultData: Data;

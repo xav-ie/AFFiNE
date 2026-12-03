@@ -171,6 +171,7 @@ export class VirtualDatabaseColumnStatsCell extends SignalWatcher(
         func.impl?.(this.values$.value, {
           meta,
           dataSource: this.column.view.manager.dataSource,
+          data: this.column.data$.value,
         }) ?? '',
     };
   });

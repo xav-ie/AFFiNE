@@ -1,4 +1,5 @@
 import type { DatabaseBlockDataSource } from '@blocksuite/affine/blocks/database';
+import { SignalWatcher } from '@blocksuite/affine/global/lit';
 import { ShadowlessElement } from '@blocksuite/affine/std';
 import { css, html, nothing } from 'lit';
 import { property, query, state } from 'lit/decorators.js';
@@ -28,7 +29,8 @@ export class FormulaEditor extends ShadowlessElement {
       display: flex;
       flex-direction: column;
       gap: 6px;
-      width: 380px;
+      width: 100%;
+      box-sizing: border-box;
       padding: 4px;
     }
     x-formula-editor textarea {
@@ -124,8 +126,13 @@ export class FormulaEditor extends ShadowlessElement {
   }
 
   override firstUpdated() {
-    this.textarea.focus();
-    this.textarea.setSelectionRange(this.source.length, this.source.length);
+    // The menu focuses its search box one frame after it opens.
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        this.textarea.focus();
+        this.textarea.setSelectionRange(this.source.length, this.source.length);
+      });
+    });
   }
 
   private check() {
@@ -271,6 +278,39 @@ export class FormulaEditor extends ShadowlessElement {
   }
 }
 
+const PREVIEW_LENGTH = 24;
+
+/** The column's formula, as names, in the Formula menu item; live. */
+export class FormulaPreview extends SignalWatcher(ShadowlessElement) {
+  @property({ attribute: false })
+  accessor dataSource!: DatabaseBlockDataSource;
+
+  @property({ attribute: false })
+  accessor propertyId!: string;
+
+  override render() {
+    const preview = displayExpression(
+      this.dataSource,
+      formulaData(this.dataSource.propertyDataGet(this.propertyId)).expression
+    );
+    return html`<div
+      style="color: var(--affine-text-secondary-color);font-size: 14px;max-width: 160px;overflow: hidden;text-overflow: ellipsis;white-space: nowrap;"
+    >
+      ${
+        preview
+          ? preview.length > PREVIEW_LENGTH
+            ? `${preview.slice(0, PREVIEW_LENGTH)}…`
+            : preview
+          : 'Empty'
+      }
+    </div>`;
+  }
+}
+
+if (!customElements.get('x-formula-preview')) {
+  customElements.define('x-formula-preview', FormulaPreview);
+}
+
 if (!customElements.get('x-formula-editor')) {
   customElements.define('x-formula-editor', FormulaEditor);
 }
@@ -278,5 +318,6 @@ if (!customElements.get('x-formula-editor')) {
 declare global {
   interface HTMLElementTagNameMap {
     'x-formula-editor': FormulaEditor;
+    'x-formula-preview': FormulaPreview;
   }
 }

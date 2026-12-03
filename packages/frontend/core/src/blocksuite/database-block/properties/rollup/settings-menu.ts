@@ -11,6 +11,7 @@ import { html } from 'lit';
 
 import { propertyFormulaType } from '../formula/define';
 import type { FormulaType } from '../formula/types';
+import { settingsSubMenu } from '../menu-items';
 import {
   ROLLUP_FNS,
   type RollupFn,
@@ -90,8 +91,7 @@ export const rollupMenu = (property: Property): MenuConfig[] => {
     list.find(item => item.id === id)?.name ?? 'None';
 
   return [
-    menu.subMenu({
-      openOnHover: false,
+    settingsSubMenu({
       name: 'Relation',
       postfix: postfix(nameOf(relations, data.relationPropertyId)),
       options: {
@@ -110,8 +110,7 @@ export const rollupMenu = (property: Property): MenuConfig[] => {
         ),
       },
     }),
-    menu.subMenu({
-      openOnHover: false,
+    settingsSubMenu({
       name: 'Property',
       postfix: postfix(nameOf(targets, data.targetPropertyId)),
       options: {
@@ -129,8 +128,7 @@ export const rollupMenu = (property: Property): MenuConfig[] => {
         ),
       },
     }),
-    menu.subMenu({
-      openOnHover: false,
+    settingsSubMenu({
       name: 'Calculate',
       postfix: postfix(rollupFunctions[data.fn].label),
       options: {

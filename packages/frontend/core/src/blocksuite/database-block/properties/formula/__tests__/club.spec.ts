@@ -282,6 +282,17 @@ describe("the club's Notion formulas", () => {
     expect(stringValue(events, rows.sep, ids.summary)).toBe('');
   });
 
+  test('Summary written with format() is empty for an event with no numbers', () => {
+    const { events, rows } = club();
+    const formatted = formula(
+      events,
+      'Summary (format)',
+      'format(round(prop("Showing Up") * 100)) + "% (" + format(prop("Attendees")) + " out of " + format(prop("RSVPs") + prop("Meetup.com RSVPs")) + ")"'
+    );
+    expect(stringValue(events, rows.nov, formatted)).toBe('66% (19 out of 29)');
+    expect(stringValue(events, rows.sep, formatted)).toBe('');
+  });
+
   test('Talks: Date maps the related events to their dates', () => {
     const { talks, rows, ids } = club();
     expect(stringValue(talks, rows.importTalk, ids.talkDate)).toBe(

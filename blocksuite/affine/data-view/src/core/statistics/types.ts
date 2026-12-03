@@ -13,6 +13,8 @@ export type StatisticsConfig<T extends TypeInstance = TypeInstance> = {
     info: {
       meta: PropertyMetaConfig;
       dataSource: DataSource;
+      /** The column's data, for its number format. */
+      data?: Record<string, unknown>;
     }
   ) => string;
 };

@@ -28,6 +28,11 @@ import type { MenuFocusable } from './focusable.js';
 import { Menu, type MenuConfig, type MenuOptions } from './menu.js';
 import type { MenuComponentInterface } from './types.js';
 
+const isEditable = (target: EventTarget | undefined) =>
+  target instanceof HTMLTextAreaElement ||
+  (target instanceof HTMLInputElement && !target.readOnly) ||
+  (target instanceof HTMLElement && target.isContentEditable);
+
 export class MenuComponent
   extends SignalWatcher(WithDisposable(ShadowlessElement))
   implements MenuComponentInterface
@@ -89,7 +94,10 @@ export class MenuComponent
 
   private readonly _clickContainer = (e: MouseEvent) => {
     e.stopPropagation();
-    this.focusInput();
+    // An editable element inside an item keeps the focus the click gave it.
+    if (!isEditable(e.composedPath()[0])) {
+      this.focusInput();
+    }
     this.menu.closeSubMenu();
   };
 

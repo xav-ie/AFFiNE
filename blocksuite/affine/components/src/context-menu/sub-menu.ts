@@ -63,6 +63,11 @@ export class MenuSubMenu extends MenuFocusable {
     this.createTime = Date.now();
     if (this.data.openOnHover !== false) {
       this.disposables.addFromEvent(this, 'mouseenter', this.onMouseEnter);
+    } else {
+      // Like a button: hovering it closes a submenu another item opened.
+      this.disposables.addFromEvent(this, 'mouseenter', () => {
+        this.menu.closeSubMenu();
+      });
     }
     this.disposables.addFromEvent(this, 'click', e => {
       e.preventDefault();
@@ -110,6 +115,22 @@ export class MenuSubMenu extends MenuFocusable {
         menu.menuElement.style.maxHeight = 'fit-content';
       }
       menu.menuElement.style.minWidth = '200px';
+      // The popup has its own modal over the parent menu's. A click outside
+      // both menus closes the parent too, as it would for a hover submenu; a
+      // click on the parent menu only closes this popup.
+      const modal = menu.menuElement.parentElement;
+      modal?.addEventListener('pointerdown', event => {
+        if (event.target !== modal) return;
+        const parent = this.menu.menuElement.getBoundingClientRect();
+        const inParent =
+          event.clientX >= parent.left &&
+          event.clientX <= parent.right &&
+          event.clientY >= parent.top &&
+          event.clientY <= parent.bottom;
+        if (!inParent) {
+          this.menu.close();
+        }
+      });
       this.menu.openSubMenu(menu);
       return;
     }
